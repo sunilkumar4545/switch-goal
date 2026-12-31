@@ -17,8 +17,9 @@ import {
   Search,
   Terminal,
   AlertCircle,
+  Briefcase,
 } from "lucide-react";
-import type { ItemStatus, LldProblem, ProjectTask, SkillItem, TrackerState } from "@/data/types";
+import type { ActiveTab, ItemStatus, LldProblem, ProjectTask, SkillItem, StarStory, TrackerState } from "@/data/types";
 import { getSkillStats } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
 
@@ -29,6 +30,9 @@ interface Props {
   onUpdateItem: (skillKey: string, itemId: string, patch: Partial<SkillItem>) => void;
   onUpdateLld?: (id: string, patch: Partial<LldProblem>) => void;
   onUpdateProject?: (id: string, patch: Partial<ProjectTask>) => void;
+  onUpdateStar?: (id: string, patch: Partial<StarStory>) => void;
+  onUpdateWeek?: (week: number, patch: { status?: ItemStatus; rating?: number | null }) => void;
+  onNavigate?: (tab: ActiveTab) => void;
 }
 
 const LANE_META: Record<StudyLane, { label: string; desc: string; icon: typeof BookOpen; accent: string }> = {
@@ -36,6 +40,7 @@ const LANE_META: Record<StudyLane, { label: string; desc: string; icon: typeof B
   concept: { label: "Core Theory", desc: "Concepts & interview architecture", icon: BookOpen, accent: "var(--ink)" },
   practice: { label: "Hands-On Practice", desc: "Java programs, SQL, LLD & flagship build", icon: Terminal, accent: "var(--ochre)" },
   dsa: { label: "DSA Problem Solving", desc: "Ordered Easy → Medium → Hard", icon: Code2, accent: "var(--forest)" },
+  career: { label: "Career & Behavioural", desc: "STAR stories, mocks, interviews & offers", icon: Briefcase, accent: "#1d4ed8" },
 };
 
 function formatClock(secs: number): string {
@@ -44,10 +49,12 @@ function formatClock(secs: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateItem, onUpdateLld, onUpdateProject }: Props) {
+export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateItem, onUpdateLld, onUpdateProject, onUpdateStar, onUpdateWeek, onNavigate }: Props) {
   const [mode, setMode] = useState<"daily" | "library">("daily");
   const [dailyHours, setDailyHours] = useState<number>(3);
   const [includeStretch, setIncludeStretch] = useState<boolean>(false);
+  const [includeAwareness, setIncludeAwareness] = useState<boolean>(false);
+  const [showSyllabus, setShowSyllabus] = useState<boolean>(true);
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [expandedUid, setExpandedUid] = useState<string | null>(null);
 
@@ -102,8 +109,8 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
   }, [timerRunning]);
 
   const plans = useMemo(
-    () => buildAdaptiveDailyPlan(state, dailyHours, includeStretch),
-    [state, dailyHours, includeStretch]
+    () => buildAdaptiveDailyPlan(state, dailyHours, includeStretch, includeAwareness),
+    [state, dailyHours, includeStretch, includeAwareness]
   );
 
   const safeDayIndex = Math.max(0, Math.min(plans.length - 1, selectedDay - 1));
@@ -128,6 +135,13 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
       if (patch.status !== undefined) projPatch.status = patch.status;
       if (patch.notes !== undefined) projPatch.notes = patch.notes;
       onUpdateProject(item.itemId, projPatch);
+    } else if (item.source === "star" && onUpdateStar) {
+      const starPatch: Partial<StarStory> = {};
+      if (patch.status !== undefined) starPatch.rehearsed = patch.status === "Completed";
+      if (patch.notes !== undefined) starPatch.notes = patch.notes;
+      onUpdateStar(item.itemId, starPatch);
+    } else if (item.source === "action" && onUpdateWeek) {
+      if (patch.status !== undefined) onUpdateWeek(item.targetWeek, { status: patch.status });
     }
   };
 
@@ -158,7 +172,7 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
   const statusCls = (s: ItemStatus) => (s === "Completed" ? "completed" : s === "In Progress" ? "in-progress" : "");
   const tierCls = (t: string) => (t === "Core" ? "badge-core" : t === "Stretch" ? "badge-stretch" : "badge-awareness");
 
-  const lanesOrdered: StudyLane[] = ["revisit", "concept", "practice", "dsa"];
+  const lanesOrdered: StudyLane[] = ["revisit", "concept", "practice", "dsa", "career"];
 
   return (
     <div>
@@ -251,6 +265,14 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
                     onClick={() => setIncludeStretch((v) => !v)}
                   >
                     +Stretch
+                  </button>
+                  <button
+                    type="button"
+                    className={includeAwareness ? "dp-chip active" : "dp-chip"}
+                    title="Include Awareness theory modules in daily packs"
+                    onClick={() => setIncludeAwareness((v) => !v)}
+                  >
+                    +Aware
                   </button>
                 </div>
               </div>
@@ -436,6 +458,75 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
             </div>
           </div>
 
+          {/* Exact Excel Week Syllabus & Matched K_Resources Strip */}
+          {currentPlan.weekMeta && (
+            <div className="dp-syllabus">
+              <div className="dp-week-strip-head" style={{ marginBottom: showSyllabus ? 12 : 0 }}>
+                <span className="mono" style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
+                  Week {currentPlan.week} Excel Syllabus · {currentPlan.weekTheme}
+                </span>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: "4px 10px", fontSize: 11 }}
+                  onClick={() => setShowSyllabus((v) => !v)}
+                >
+                  {showSyllabus ? "Hide syllabus" : "Show syllabus"}
+                </button>
+              </div>
+              {showSyllabus && (
+                <>
+                  <div className="dp-syllabus-grid">
+                    <div>
+                      <div className="detail-label">Learn (Theory &amp; Concepts)</div>
+                      <p className="detail-pre">{currentPlan.weekMeta.learn}</p>
+                    </div>
+                    <div>
+                      <div className="detail-label">Build (Flagship Project)</div>
+                      <p className="detail-pre">{currentPlan.weekMeta.build}</p>
+                    </div>
+                    <div>
+                      <div className="detail-label">Practice Targets</div>
+                      <p className="detail-pre">{currentPlan.weekMeta.practice}</p>
+                    </div>
+                    <div>
+                      <div className="detail-label">Checkpoint &amp; Action</div>
+                      <p className="detail-pre" style={{ marginBottom: 6 }}>{currentPlan.weekMeta.interviewActions}</p>
+                      <div style={{ fontSize: 11.5, background: "var(--paper)", padding: "5px 8px", borderLeft: "2px solid var(--ochre)" }}>
+                        <strong>Exit:</strong> {currentPlan.weekMeta.checkpoint}
+                      </div>
+                    </div>
+                  </div>
+                  {currentPlan.weekResources.length > 0 && (
+                    <div className="dp-resources-row">
+                      <span className="mono" style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--ink-muted)" }}>
+                        Week {currentPlan.week} Resources:
+                      </span>
+                      {currentPlan.weekResources.slice(0, 8).map((r) =>
+                        r.url ? (
+                          <a
+                            key={r.id}
+                            href={r.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="badge badge-stretch"
+                            style={{ display: "inline-flex", alignItems: "center", gap: 4, textTransform: "none", fontWeight: 600 }}
+                          >
+                            {r.resource.split(" (")[0].split(" —")[0].slice(0, 28)} <ExternalLink size={10} />
+                          </a>
+                        ) : (
+                          <span key={r.id} className="badge badge-awareness" style={{ textTransform: "none" }}>
+                            {r.resource.slice(0, 28)}
+                          </span>
+                        )
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           {/* Parallel Learning Lanes */}
           <div className="dp-lanes">
             {lanesOrdered.map((lane) => {
@@ -576,17 +667,45 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
                                   <p className="detail-pre">{item.practiceTasks}</p>
                                 </div>
                               )}
-                              <div>
-                                <div className="detail-label">Your Study Notes (auto-saved)</div>
-                                <textarea
-                                  rows={2}
-                                  className="textarea-ed"
-                                  value={item.notes}
-                                  placeholder="Summarize key points, solution link, or doubts..."
-                                  onChange={(e) => updatePackItem(item, { notes: e.target.value })}
-                                />
-                              </div>
+                              {item.starFields && (
+                                <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
+                                  {(["situation", "task", "action", "result"] as const).map((field) => (
+                                    <label key={field} style={{ display: "grid", gap: 3 }}>
+                                      <span className="detail-label" style={{ marginBottom: 0 }}>{field}</span>
+                                      <textarea
+                                        rows={2}
+                                        className="textarea-ed"
+                                        value={item.starFields![field]}
+                                        placeholder={`Write ${field}...`}
+                                        onChange={(e) => onUpdateStar?.(item.itemId, { [field]: e.target.value })}
+                                      />
+                                    </label>
+                                  ))}
+                                </div>
+                              )}
+                              {item.source !== "action" && (
+                                <div>
+                                  <div className="detail-label">Your Study Notes (auto-saved)</div>
+                                  <textarea
+                                    rows={2}
+                                    className="textarea-ed"
+                                    value={item.notes}
+                                    placeholder="Summarize key points, solution link, or doubts..."
+                                    onChange={(e) => updatePackItem(item, { notes: e.target.value })}
+                                  />
+                                </div>
+                              )}
                               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+                                {item.targetTab && onNavigate && (
+                                  <button
+                                    type="button"
+                                    className="btn-ink"
+                                    style={{ padding: "5px 10px", fontSize: 11 }}
+                                    onClick={() => onNavigate(item.targetTab!)}
+                                  >
+                                    {item.actionLabel || `Open ${item.targetTab}`} <ArrowRight size={12} />
+                                  </button>
+                                )}
                                 {item.sheetKey && (
                                   <button
                                     type="button"

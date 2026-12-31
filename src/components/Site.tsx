@@ -458,6 +458,9 @@ export function Site() {
               onUpdateItem={updateSkillItem}
               onUpdateLld={updateLld}
               onUpdateProject={updateProject}
+              onUpdateStar={updateStar}
+              onUpdateWeek={updateWeek}
+              onNavigate={(tab) => setActiveTab(tab)}
             />
           )}
           {activeTab === "practice" && (

@@ -467,9 +467,17 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .dp-card-detail { margin-top: 12px; padding: 14px; background: #faf7f0; border-top: 1px dashed var(--paper-border); }
 
+.dp-syllabus { background: var(--sheet); border: 1px solid var(--paper-border); border-left: 3px solid var(--ink); padding: 14px 16px; margin-bottom: 18px; }
+.dp-syllabus-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.dp-resources-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--paper-border); }
+
 @media (max-width: 960px) {
   .dp-adapt-grid { grid-template-columns: 1fr; }
   .dp-command { justify-content: center; }
+  .dp-syllabus-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .dp-syllabus-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 1080px) {
