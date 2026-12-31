@@ -73,7 +73,7 @@ export function ResearchView({ state, onUpdateResource }: Props) {
                   <td className="mono" style={{ color: "var(--ink-muted)" }}>{m.num}</td>
                   <td><span className="badge badge-stretch">{m.category}</span></td>
                   <td style={{ fontWeight: 700, minWidth: 240 }}>{m.finding}</td>
-                  <td style={{ minWidth: 220, color: "#3b362e" }}>{m.meaning}</td>
+                  <td style={{ minWidth: 220, color: "#cfd5e2" }}>{m.meaning}</td>
                   <td style={{ fontSize: 12 }}>
                     <div style={{ fontWeight: 600 }}>{m.source}</div>
                     <div className="mono" style={{ fontSize: 11, color: "var(--ink-muted)" }}>{m.date}</div>
@@ -132,7 +132,7 @@ export function ResearchView({ state, onUpdateResource }: Props) {
                     <div style={{ marginBottom: 8, fontSize: 12.5 }}>
                       <strong>Rounds:</strong> {c.rounds}
                     </div>
-                    <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "#3b362e" }}>
+                    <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "#cfd5e2" }}>
                       <strong>Topics:</strong> {c.topics}
                     </div>
                   </div>
@@ -158,13 +158,13 @@ export function ResearchView({ state, onUpdateResource }: Props) {
             <div style={{ width: "100%", height: 420 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={rankData} layout="vertical" margin={{ top: 4, right: 20, left: 10, bottom: 4 }}>
-                  <CartesianGrid stroke="#e6e0d4" strokeDasharray="2 2" horizontal={false} />
-                  <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: "#575248" }} />
-                  <YAxis type="category" dataKey="topic" width={145} tick={{ fontSize: 11, fill: "#111" }} />
-                  <Tooltip contentStyle={{ background: "#0b0b0b", border: "1px solid #262626", color: "#f5f2ea", fontSize: 12, fontFamily: "var(--font-code)" }} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="Services" fill="#a68932" />
-                  <Bar dataKey="ProductGCC" name="Product / GCC" fill="#c81e1e" />
+                  <CartesianGrid stroke="#252936" strokeDasharray="2 2" horizontal={false} />
+                  <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: "#9aa2b2" }} />
+                  <YAxis type="category" dataKey="topic" width={145} tick={{ fontSize: 11, fill: "#e4e8f0" }} />
+                  <Tooltip contentStyle={{ background: "#08090c", border: "1px solid #2b3040", color: "#f2f4f8", fontSize: 12, fontFamily: "var(--font-code)" }} />
+                  <Legend wrapperStyle={{ fontSize: 11, color: "#cfd5e2" }} />
+                  <Bar dataKey="Services" fill="#d4af37" />
+                  <Bar dataKey="ProductGCC" name="Product / GCC" fill="#e23636" />
                 </BarChart>
               </ResponsiveContainer>
             </div>

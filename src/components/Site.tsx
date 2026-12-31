@@ -39,14 +39,14 @@ import { PracticeView } from "@/components/PracticeView";
 import { ResearchView } from "@/components/ResearchView";
 import { PipelineView } from "@/components/PipelineView";
 
-// Exact Maison Lune floating pill navbar items with non-AI editorial dot colors
+// MCU / Marvel tactical dot colors matching the floating pill navbar
 const NAV_ITEMS: { id: ActiveTab; label: string; chip: string }[] = [
-  { id: "overview", label: "Overview", chip: "#f5f2ea" },
-  { id: "plan", label: "Plan", chip: "#c81e1e" },
-  { id: "skills", label: "Skills", chip: "#a68932" },
-  { id: "practice", label: "Practice", chip: "#e8e2d6" },
-  { id: "research", label: "Research", chip: "#5f8a6e" },
-  { id: "pipeline", label: "Pipeline", chip: "#7a7a7a" },
+  { id: "overview", label: "Overview", chip: "#f2f4f8" },
+  { id: "plan", label: "Plan", chip: "#e23636" },
+  { id: "skills", label: "Skills", chip: "#d4af37" },
+  { id: "practice", label: "Practice", chip: "#9aa2b2" },
+  { id: "research", label: "Research", chip: "#20b476" },
+  { id: "pipeline", label: "Pipeline", chip: "#5b9dff" },
 ];
 
 export function Site() {

@@ -195,7 +195,7 @@ export function OverviewView({ state, metrics, onUpdateSettings, onOpenSkill, on
               <h3 style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 900, letterSpacing: "-.02em" }}>
                 {i + 1}. {ph.name.replace(/^\d+\.\s*/, "")}
               </h3>
-              <p style={{ margin: "0 0 10px", fontSize: 12.5, lineHeight: 1.5, color: "#3b362e" }}>{ph.focus}</p>
+              <p style={{ margin: "0 0 10px", fontSize: 12.5, lineHeight: 1.5, color: "#cfd5e2" }}>{ph.focus}</p>
               <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.45, color: "var(--ink-muted)" }}>
                 <strong>Exit:</strong> {ph.exitCriteria}
               </p>
@@ -226,14 +226,14 @@ export function OverviewView({ state, metrics, onUpdateSettings, onOpenSkill, on
           <div style={{ width: "100%", height: 390 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={skillChartData} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 4 }}>
-                <CartesianGrid stroke="#e6e0d4" strokeDasharray="2 2" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: "#575248" }} unit="%" />
-                <YAxis type="category" dataKey="name" width={132} tick={{ fontSize: 11, fill: "#111111" }} />
+                <CartesianGrid stroke="#252936" strokeDasharray="2 2" horizontal={false} />
+                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: "#9aa2b2" }} unit="%" />
+                <YAxis type="category" dataKey="name" width={132} tick={{ fontSize: 11, fill: "#e4e8f0" }} />
                 <Tooltip
                   formatter={(v) => [`${v}%`, "Core Done"]}
-                  contentStyle={{ background: "#0b0b0b", border: "1px solid #262626", color: "#f5f2ea", fontSize: 12, fontFamily: "var(--font-code)" }}
+                  contentStyle={{ background: "#08090c", border: "1px solid #2b3040", color: "#f2f4f8", fontSize: 12, fontFamily: "var(--font-code)" }}
                 />
-                <Bar dataKey="pct" fill="#0b0b0b" radius={0} />
+                <Bar dataKey="pct" fill="#d4af37" radius={0} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -252,14 +252,14 @@ export function OverviewView({ state, metrics, onUpdateSettings, onOpenSkill, on
           <div style={{ width: "100%", height: 390 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={freqChartData} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 4 }}>
-                <CartesianGrid stroke="#e6e0d4" strokeDasharray="2 2" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: "#575248" }} unit="%" />
-                <YAxis type="category" dataKey="topic" width={132} tick={{ fontSize: 11, fill: "#111111" }} />
+                <CartesianGrid stroke="#252936" strokeDasharray="2 2" horizontal={false} />
+                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: "#9aa2b2" }} unit="%" />
+                <YAxis type="category" dataKey="topic" width={132} tick={{ fontSize: 11, fill: "#e4e8f0" }} />
                 <Tooltip
                   formatter={(v) => [`${v}%`, "Share of reports"]}
-                  contentStyle={{ background: "#0b0b0b", border: "1px solid #262626", color: "#f5f2ea", fontSize: 12, fontFamily: "var(--font-code)" }}
+                  contentStyle={{ background: "#08090c", border: "1px solid #2b3040", color: "#f2f4f8", fontSize: 12, fontFamily: "var(--font-code)" }}
                 />
-                <Bar dataKey="all" fill="#c81e1e" radius={0} />
+                <Bar dataKey="all" fill="#e23636" radius={0} />
               </BarChart>
             </ResponsiveContainer>
           </div>

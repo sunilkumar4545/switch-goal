@@ -350,7 +350,7 @@ export function MasterSheetView({ state, onJumpToWeek, onOpenSkill }: Props) {
                             style={{
                               fontSize: 11.5,
                               lineHeight: 1.35,
-                              color: p.status === "Completed" ? "var(--forest)" : "#332f28",
+                              color: p.status === "Completed" ? "var(--forest)" : "#cfd5e2",
                               textDecoration: p.status === "Completed" ? "line-through" : "none",
                             }}
                           >
@@ -395,7 +395,7 @@ export function MasterSheetView({ state, onJumpToWeek, onOpenSkill }: Props) {
                   <td>
                     <div style={{ display: "grid", gap: 4, fontSize: 11.5, lineHeight: 1.35 }}>
                       {r.career.slice(0, 4).map((c, idx) => (
-                        <div key={idx} style={{ color: "#2d3540" }}>• {c}</div>
+                        <div key={idx} style={{ color: "#cfd5e2" }}>• {c}</div>
                       ))}
                       {r.career.length > 4 && (
                         <div className="mono" style={{ fontSize: 10, color: "var(--ink-muted)" }}>

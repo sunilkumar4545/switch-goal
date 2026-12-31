@@ -201,13 +201,13 @@ export function PlanView({ state, metrics, onUpdateWeek, onUpdateScorecard, onOp
               <div style={{ width: "100%", height: 260 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <CartesianGrid stroke="#e6e0d4" strokeDasharray="2 2" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#575248" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "#575248" }} />
-                    <Tooltip contentStyle={{ background: "#0b0b0b", border: "1px solid #262626", color: "#f5f2ea", fontSize: 12, fontFamily: "var(--font-code)" }} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="plannedHrs" name="Planned hrs" fill="#c9c2b5" />
-                    <Bar dataKey="actualHrs" name="Actual hrs" fill="#0b0b0b" />
+                    <CartesianGrid stroke="#252936" strokeDasharray="2 2" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#9aa2b2" }} />
+                    <YAxis tick={{ fontSize: 11, fill: "#9aa2b2" }} />
+                    <Tooltip contentStyle={{ background: "#08090c", border: "1px solid #2b3040", color: "#f2f4f8", fontSize: 12, fontFamily: "var(--font-code)" }} />
+                    <Legend wrapperStyle={{ fontSize: 11, color: "#cfd5e2" }} />
+                    <Bar dataKey="plannedHrs" name="Planned hrs" fill="#3a4154" />
+                    <Bar dataKey="actualHrs" name="Actual hrs" fill="#e23636" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -219,13 +219,13 @@ export function PlanView({ state, metrics, onUpdateWeek, onUpdateScorecard, onOp
               <div style={{ width: "100%", height: 260 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData}>
-                    <CartesianGrid stroke="#e6e0d4" strokeDasharray="2 2" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#575248" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "#575248" }} />
-                    <Tooltip contentStyle={{ background: "#0b0b0b", border: "1px solid #262626", color: "#f5f2ea", fontSize: 12, fontFamily: "var(--font-code)" }} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line type="monotone" dataKey="dsaTarget" name="Cumulative target" stroke="#a68932" strokeWidth={2} dot={{ r: 2.5 }} />
-                    <Line type="monotone" dataKey="dsaSolved" name="Cumulative solved" stroke="#c81e1e" strokeWidth={2.5} dot={{ r: 3 }} />
+                    <CartesianGrid stroke="#252936" strokeDasharray="2 2" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#9aa2b2" }} />
+                    <YAxis tick={{ fontSize: 11, fill: "#9aa2b2" }} />
+                    <Tooltip contentStyle={{ background: "#08090c", border: "1px solid #2b3040", color: "#f2f4f8", fontSize: 12, fontFamily: "var(--font-code)" }} />
+                    <Legend wrapperStyle={{ fontSize: 11, color: "#cfd5e2" }} />
+                    <Line type="monotone" dataKey="dsaTarget" name="Cumulative target" stroke="#d4af37" strokeWidth={2} dot={{ r: 2.5 }} />
+                    <Line type="monotone" dataKey="dsaSolved" name="Cumulative solved" stroke="#e23636" strokeWidth={2.5} dot={{ r: 3 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

@@ -38,11 +38,11 @@ interface Props {
 }
 
 const LANE_META: Record<StudyLane, { label: string; desc: string; icon: typeof BookOpen; accent: string }> = {
-  revisit: { label: "Quick Revision", desc: "Low confidence (≤ 2) from earlier days", icon: AlertCircle, accent: "var(--crimson)" },
-  concept: { label: "Core Theory", desc: "Concepts & interview architecture", icon: BookOpen, accent: "var(--ink)" },
-  practice: { label: "Hands-On Practice", desc: "Java programs, SQL, LLD & flagship build", icon: Terminal, accent: "var(--ochre)" },
-  dsa: { label: "DSA Problem Solving", desc: "Ordered Easy → Medium → Hard", icon: Code2, accent: "var(--forest)" },
-  career: { label: "Career & Behavioural", desc: "STAR stories, mocks, interviews & offers", icon: Briefcase, accent: "#1d4ed8" },
+  revisit: { label: "Quick Revision", desc: "Low confidence (≤ 2) from earlier days", icon: AlertCircle, accent: "#e23636" },
+  concept: { label: "Core Theory", desc: "Concepts & interview architecture", icon: BookOpen, accent: "#d4af37" },
+  practice: { label: "Hands-On Practice", desc: "Java programs, SQL, LLD & flagship build", icon: Terminal, accent: "#e23636" },
+  dsa: { label: "DSA Problem Solving", desc: "Ordered Easy → Medium → Hard", icon: Code2, accent: "#20b476" },
+  career: { label: "Career & Behavioural", desc: "STAR stories, mocks, interviews & offers", icon: Briefcase, accent: "#5b9dff" },
 };
 
 function formatClock(secs: number): string {
@@ -892,7 +892,7 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
                 {filtered.map((item) => {
                   const isOpen = expandedId === item.id;
                   return (
-                    <div key={item.id} style={{ background: isOpen ? "#faf7f0" : undefined }}>
+                    <div key={item.id} style={{ background: isOpen ? "#171a23" : undefined }}>
                       <div
                         style={{
                           display: "grid",

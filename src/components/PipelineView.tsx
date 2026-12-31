@@ -297,7 +297,7 @@ export function PipelineView({
           </div>
           <div style={{ display: "grid", gap: 14 }}>
             {state.mockInterviews.map((m) => (
-              <div key={m.id} className="panel" style={{ background: m.isExample ? "#f2efe8" : "var(--sheet)" }}>
+              <div key={m.id} className="panel" style={{ background: m.isExample ? "#161922" : "var(--sheet)" }}>
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                     {m.isExample && <span className="badge badge-stretch">EXAMPLE</span>}
@@ -339,7 +339,7 @@ export function PipelineView({
       {sub === "stars" && (
         <div style={{ display: "grid", gap: 16 }}>
           {state.starStories.map((s) => (
-            <div key={s.id} className="panel" style={{ background: s.isExample ? "#f2efe8" : "var(--sheet)" }}>
+            <div key={s.id} className="panel" style={{ background: s.isExample ? "#161922" : "var(--sheet)" }}>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 12 }}>
                 <div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>

@@ -106,7 +106,7 @@ export function PracticeView({ state, onUpdateLld, onUpdateProject }: Props) {
                       : null;
                   return (
                     <div key={p.id}>
-                      <div style={{ display: "grid", gridTemplateColumns: "32px 38px minmax(180px, 1.3fr) minmax(130px, 1fr) 82px 46px 126px 64px 64px 54px", alignItems: "center", borderBottom: "1px solid var(--paper-border)", background: isOpen ? "#faf7f0" : undefined }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "32px 38px minmax(180px, 1.3fr) minmax(130px, 1fr) 82px 46px 126px 64px 64px 54px", alignItems: "center", borderBottom: "1px solid var(--paper-border)", background: isOpen ? "#171a23" : undefined }}>
                         <button
                           type="button"
                           onClick={() => setExpanded(isOpen ? null : p.id)}

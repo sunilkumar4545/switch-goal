@@ -29,27 +29,27 @@ export const SITE: Site = {
     {
       text: "Need Java 21?",
       link: "#skills/1_Java_Core",
-      colors: { bg: "#111111", ink: "#5a5a5a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" },
+      colors: { bg: "#0b0c10", ink: "#4a4f5e", paper: "#f2f4f8", tile: "#e23636", bg2: "#e23636" },
     },
     {
       text: "Need DSA?",
       link: "#skills/4_DSA_Problems",
-      colors: { bg: "#f1e4d3", ink: "#c49a72", paper: "#2a1a10", tile: "#2a1a10", bg2: "#2a1a10" },
+      colors: { bg: "#b81d24", ink: "#e8a8ab", paper: "#f8f4f0", tile: "#0b0c10", bg2: "#0b0c10" },
     },
     {
       text: "Need Spring?",
       link: "#skills/6_Spring_Boot",
-      colors: { bg: "#8f1d1d", ink: "#d69e9e", paper: "#f8f2ea", tile: "#f8f2ea", bg2: "#111111" },
+      colors: { bg: "#14171f", ink: "#565d70", paper: "#d4af37", tile: "#d4af37", bg2: "#d4af37" },
     },
     {
       text: "Need HLD?",
       link: "#skills/16_System_Design",
-      colors: { bg: "#0f2e22", ink: "#688f7b", paper: "#f3ede0", tile: "#e8dcc4", bg2: "#f3ede0" },
+      colors: { bg: "#112236", ink: "#5c7694", paper: "#f2f4f8", tile: "#d9dee8", bg2: "#d9dee8" },
     },
     {
       text: "Ready to switch?",
       link: "#pipeline",
-      colors: { bg: "#f3eee6", ink: "#c8bfb2", paper: "#1b1a18", tile: "#1b1a18", bg2: "#1b1a18" },
+      colors: { bg: "#260b0e", ink: "#7c474c", paper: "#f3ece1", tile: "#e23636", bg2: "#e23636" },
     },
   ],
   answer: "Switch Goal.",
@@ -58,7 +58,7 @@ export const SITE: Site = {
   tagline: "Java 21 · Spring Boot · PostgreSQL · Redis · Kafka · AWS",
   link: { label: "switchgoal · 16-week tracker", href: "#workspace" },
 
-  colors: { bg: "#111111", ink: "#5a5a5a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" },
+  colors: { bg: "#0b0c10", ink: "#4a4f5e", paper: "#f2f4f8", tile: "#e23636", bg2: "#e23636" },
   wipe: false,
   font: "anton",
   uppercase: true,
