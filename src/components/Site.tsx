@@ -38,6 +38,7 @@ import { SkillsView } from "@/components/SkillsView";
 import { PracticeView } from "@/components/PracticeView";
 import { ResearchView } from "@/components/ResearchView";
 import { PipelineView } from "@/components/PipelineView";
+import { MobileHud } from "@/components/MobileHud";
 
 // MCU / Marvel tactical dot colors matching the floating pill navbar
 const NAV_ITEMS: { id: ActiveTab; label: string; chip: string }[] = [
@@ -54,6 +55,7 @@ export function Site() {
   const [paused, setPaused] = useState(false);
   const [state, setState] = useState<TrackerState>(() => getBaselineState());
   const [hydrated, setHydrated] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [selectedSkillKey, setSelectedSkillKey] = useState<string>("1_Java_Core");
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,6 +92,14 @@ export function Site() {
       showToast("Could not read file — pick a valid Switch Goal JSON backup");
     }
   };
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const loaded = loadTrackerState();
@@ -250,6 +260,20 @@ export function Site() {
   const hero = { questions, answer, answerLink, colors, wipe, speed: paused ? 0 : speed, tileScale, letters, logo, uppercase };
   const c = hero.colors;
   const vars = { "--bg": c.bg, "--ink": c.ink, "--paper": c.paper, "--tile": c.tile, "--pd-font": FONTS[font].css } as React.CSSProperties;
+
+  if (hydrated && isMobile) {
+    return (
+      <MobileHud
+        state={state}
+        onUpdateItem={updateSkillItem}
+        onUpdateLld={updateLld}
+        onUpdateProject={updateProject}
+        onUpdateStar={updateStar}
+        onUpdateWeek={updateWeek}
+        onUpdateScorecard={updateScorecard}
+      />
+    );
+  }
 
   return (
     <div className={`page${hero.wipe ? " wipe-on" : ""}`} style={vars}>
