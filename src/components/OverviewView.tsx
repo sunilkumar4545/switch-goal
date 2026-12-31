@@ -245,9 +245,11 @@ export function OverviewView({ state, metrics, onUpdateSettings, onOpenSkill, on
               <div className="detail-label">Interview Signal (n = 20)</div>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900 }}>Topics asked in 2025–26 reports</h3>
             </div>
+            {/* Hidden while Research tab is commented out
             <button type="button" className="mono" style={{ border: 0, background: "none", fontSize: 11, textDecoration: "underline", cursor: "pointer" }} onClick={() => onNavigate("research")}>
               Matrix ↗
             </button>
+            */}
           </div>
           <div style={{ width: "100%", height: 390 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -332,9 +334,11 @@ export function OverviewView({ state, metrics, onUpdateSettings, onOpenSkill, on
           <p className="section-eyebrow">04 / Market Snapshot</p>
           <h2 className="section-title">Key 2026–27 <span className="serif-italic">signals</span></h2>
         </div>
+        {/* Hidden while Research tab is commented out
         <button type="button" className="btn-outline" onClick={() => onNavigate("research")}>
           All 24 findings &amp; links <ArrowUpRight size={14} />
         </button>
+        */}
       </div>
       <div className="grid-3">
         {state.marketData.slice(0, 6).map((m) => (

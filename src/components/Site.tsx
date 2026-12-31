@@ -6,16 +6,16 @@ import { SITE, type Site as SiteData } from "@/data/site";
 import { FONTS } from "@/data/fonts";
 import type {
   ActiveTab,
-  ApplicationEntry,
+  // ApplicationEntry,
   ItemStatus,
   LldProblem,
-  MockInterview,
-  OfferSlot,
+  // MockInterview,
+  // OfferSlot,
   ProjectTask,
-  ResourceItem,
+  // ResourceItem,
   SkillItem,
   StarStory,
-  TargetCompany,
+  // TargetCompany,
   TrackerSettings,
   TrackerState,
   WeeklyScorecardRow,
@@ -36,8 +36,9 @@ import { OverviewView } from "@/components/OverviewView";
 import { PlanView } from "@/components/PlanView";
 import { SkillsView } from "@/components/SkillsView";
 import { PracticeView } from "@/components/PracticeView";
-import { ResearchView } from "@/components/ResearchView";
-import { PipelineView } from "@/components/PipelineView";
+// Hidden for now — uncomment to restore Research & Pipeline tabs
+// import { ResearchView } from "@/components/ResearchView";
+// import { PipelineView } from "@/components/PipelineView";
 import { MobileHud } from "@/components/MobileHud";
 
 // MCU / Marvel tactical dot colors matching the floating pill navbar
@@ -46,8 +47,9 @@ const NAV_ITEMS: { id: ActiveTab; label: string; chip: string }[] = [
   { id: "plan", label: "Plan", chip: "#e23636" },
   { id: "skills", label: "Skills", chip: "#d4af37" },
   { id: "practice", label: "Practice", chip: "#9aa2b2" },
-  { id: "research", label: "Research", chip: "#20b476" },
-  { id: "pipeline", label: "Pipeline", chip: "#5b9dff" },
+  // Hidden for now — uncomment to restore Research & Pipeline tabs
+  // { id: "research", label: "Research", chip: "#20b476" },
+  // { id: "pipeline", label: "Pipeline", chip: "#5b9dff" },
 ];
 
 export function Site() {
@@ -159,7 +161,7 @@ export function Site() {
 
   const handleHeroLink = (href: string) => {
     if (href.startsWith("#skills/")) scrollToWorkspace("skills", href.replace("#skills/", ""));
-    else if (href === "#pipeline") scrollToWorkspace("pipeline");
+    // else if (href === "#pipeline") scrollToWorkspace("pipeline");
     else scrollToWorkspace("overview");
   };
 
@@ -197,14 +199,15 @@ export function Site() {
         });
       }
     }
-    for (const c of state.targetCompanies) {
-      if (`${c.company} ${c.city} ${c.hiringNote}`.toLowerCase().includes(q)) {
-        hits.push({
-          id: c.id, kind: "Company", title: c.company, subtitle: `${c.city} · Tier ${c.tier}`,
-          onPick: () => { setActiveTab("pipeline"); setSearchQuery(""); },
-        });
-      }
-    }
+    // Hidden for now while Pipeline tab is commented out
+    // for (const c of state.targetCompanies) {
+    //   if (`${c.company} ${c.city} ${c.hiringNote}`.toLowerCase().includes(q)) {
+    //     hits.push({
+    //       id: c.id, kind: "Company", title: c.company, subtitle: `${c.city} · Tier ${c.tier}`,
+    //       onPick: () => { setActiveTab("pipeline"); setSearchQuery(""); },
+    //     });
+    //   }
+    // }
     return hits.slice(0, 24);
   }, [searchQuery, state]);
 
@@ -226,40 +229,41 @@ export function Site() {
     setState((prev) => ({ ...prev, lldProblems: prev.lldProblems.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
   const updateProject = (id: string, patch: Partial<ProjectTask>) =>
     setState((prev) => ({ ...prev, projectTasks: prev.projectTasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
-  const updateResource = (id: string, patch: Partial<ResourceItem>) =>
-    setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
-  const updateCompany = (id: string, patch: Partial<TargetCompany>) =>
-    setState((prev) => ({ ...prev, targetCompanies: prev.targetCompanies.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
-  const addApplication = (entry: ApplicationEntry) =>
-    setState((prev) => ({ ...prev, applications: [...prev.applications, entry] }));
-  const updateApplication = (id: string, patch: Partial<ApplicationEntry>) =>
-    setState((prev) => ({ ...prev, applications: prev.applications.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
-  const deleteApplication = (id: string) =>
-    setState((prev) => ({ ...prev, applications: prev.applications.filter((a) => a.id !== id) }));
-  const addMock = (entry: MockInterview) =>
-    setState((prev) => ({ ...prev, mockInterviews: [...prev.mockInterviews, entry] }));
-  const updateMock = (id: string, patch: Partial<MockInterview>) =>
-    setState((prev) => ({ ...prev, mockInterviews: prev.mockInterviews.map((m) => (m.id === id ? { ...m, ...patch } : m)) }));
-  const deleteMock = (id: string) =>
-    setState((prev) => ({ ...prev, mockInterviews: prev.mockInterviews.filter((m) => m.id !== id) }));
+  // Hidden for now — uncomment alongside ResearchView / PipelineView
+  // const updateResource = (id: string, patch: Partial<ResourceItem>) =>
+  //   setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+  // const updateCompany = (id: string, patch: Partial<TargetCompany>) =>
+  //   setState((prev) => ({ ...prev, targetCompanies: prev.targetCompanies.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+  // const addApplication = (entry: ApplicationEntry) =>
+  //   setState((prev) => ({ ...prev, applications: [...prev.applications, entry] }));
+  // const updateApplication = (id: string, patch: Partial<ApplicationEntry>) =>
+  //   setState((prev) => ({ ...prev, applications: prev.applications.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
+  // const deleteApplication = (id: string) =>
+  //   setState((prev) => ({ ...prev, applications: prev.applications.filter((a) => a.id !== id) }));
+  // const addMock = (entry: MockInterview) =>
+  //   setState((prev) => ({ ...prev, mockInterviews: [...prev.mockInterviews, entry] }));
+  // const updateMock = (id: string, patch: Partial<MockInterview>) =>
+  //   setState((prev) => ({ ...prev, mockInterviews: prev.mockInterviews.map((m) => (m.id === id ? { ...m, ...patch } : m)) }));
+  // const deleteMock = (id: string) =>
+  //   setState((prev) => ({ ...prev, mockInterviews: prev.mockInterviews.filter((m) => m.id !== id) }));
   const updateStar = (id: string, patch: Partial<StarStory>) =>
     setState((prev) => ({ ...prev, starStories: prev.starStories.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
-  const updateOffer = (id: string, patch: Partial<OfferSlot>) =>
-    setState((prev) => ({
-      ...prev,
-      offerCompare: {
-        ...prev.offerCompare,
-        offers: prev.offerCompare.offers.map((o) => (o.id === id ? { ...o, ...patch } : o)),
-      },
-    }));
-  const updateCriterionWeight = (key: string, weight: number) =>
-    setState((prev) => ({
-      ...prev,
-      offerCompare: {
-        ...prev.offerCompare,
-        criteria: prev.offerCompare.criteria.map((c) => (c.key === key ? { ...c, weight } : c)),
-      },
-    }));
+  // const updateOffer = (id: string, patch: Partial<OfferSlot>) =>
+  //   setState((prev) => ({
+  //     ...prev,
+  //     offerCompare: {
+  //       ...prev.offerCompare,
+  //       offers: prev.offerCompare.offers.map((o) => (o.id === id ? { ...o, ...patch } : o)),
+  //     },
+  //   }));
+  // const updateCriterionWeight = (key: string, weight: number) =>
+  //   setState((prev) => ({
+  //     ...prev,
+  //     offerCompare: {
+  //       ...prev.offerCompare,
+  //       criteria: prev.offerCompare.criteria.map((c) => (c.key === key ? { ...c, weight } : c)),
+  //     },
+  //   }));
 
   const handleReset = () => {
     if (window.confirm("Reset all progress back to the original Excel baseline?")) {
@@ -659,6 +663,7 @@ export function Site() {
               onUpdateProject={updateProject}
             />
           )}
+          {/* Hidden for now — uncomment to restore Research & Pipeline tabs
           {activeTab === "research" && (
             <ResearchView
               state={state}
@@ -680,6 +685,7 @@ export function Site() {
               onUpdateCriterionWeight={updateCriterionWeight}
             />
           )}
+          */}
           </div>
         </div>
 
