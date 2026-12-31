@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -19,11 +19,17 @@ import {
   AlertCircle,
   Briefcase,
   Table2,
+  Volume2,
+  VolumeX,
+  Zap,
+  ZapOff,
 } from "lucide-react";
 import type { ActiveTab, ItemStatus, LldProblem, ProjectTask, SkillItem, StarStory, TrackerState } from "@/data/types";
 import { getSkillStats } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
 import { MasterSheetView } from "@/components/MasterSheetView";
+import { ArcReactorOverlay, type CelebrationEvent } from "@/components/ArcReactorOverlay";
+import { getStarkQuote, loadFxPrefs, playCelebrationSfx, saveFxPrefs, type FxPrefs } from "@/lib/starkFx";
 
 interface Props {
   state: TrackerState;
@@ -65,6 +71,11 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
   const [timerSecs, setTimerSecs] = useState<number>(45 * 60);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
 
+  // Stark HUD FX preferences & active celebration overlay
+  const [fxPrefs, setFxPrefs] = useState<FxPrefs>({ sound: true, animations: true });
+  const [celebration, setCelebration] = useState<CelebrationEvent | null>(null);
+  const celebSeqRef = useRef(0);
+
   // Library browser state
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState("All");
@@ -82,10 +93,19 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
         setDailyHours(savedHrs);
       }
       if (savedDay >= 1) setSelectedDay(savedDay);
+      setFxPrefs(loadFxPrefs());
     } catch {
       // ignore storage errors
     }
   }, []);
+
+  const toggleFx = (key: keyof FxPrefs) => {
+    setFxPrefs((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      saveFxPrefs(next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     try {
@@ -124,7 +144,43 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
     [plans, currentPlan]
   );
 
-  const updatePackItem = (item: StudyPackItem, patch: { status?: ItemStatus; confidence?: number | null; notes?: string }) => {
+  // Live deterministic XP computed directly from saved progress (persists automatically!)
+  const totalXp = useMemo(() => {
+    let xp = 0;
+    for (const p of plans) {
+      for (const it of p.items) {
+        if (it.status === "Completed") {
+          xp += it.lane === "concept" || it.source === "lld" ? 150 : 100;
+        }
+      }
+      if (p.totalItems > 0 && p.completedItems === p.totalItems) xp += 350;
+    }
+    const weeks = Array.from(new Set(plans.map((p) => p.week)));
+    for (const w of weeks) {
+      const wd = plans.filter((p) => p.week === w);
+      if (wd.length > 0 && wd.every((d) => d.totalItems > 0 && d.completedItems === d.totalItems)) {
+        xp += 1000;
+      }
+    }
+    return xp;
+  }, [plans]);
+
+  const fireCelebration = (tier: "task" | "day" | "week", title: string, subtitle: string, xp: number, label?: string) => {
+    if (fxPrefs.sound) playCelebrationSfx(tier);
+    if (!fxPrefs.animations) return;
+    celebSeqRef.current += 1;
+    setCelebration({
+      id: celebSeqRef.current,
+      tier,
+      title,
+      subtitle,
+      quote: getStarkQuote(tier),
+      xp,
+      label,
+    });
+  };
+
+  const applyItemPatch = (item: StudyPackItem, patch: { status?: ItemStatus; confidence?: number | null; notes?: string }) => {
     if (item.source === "skill" && item.sheetKey) {
       onUpdateItem(item.sheetKey, item.itemId, patch);
     } else if (item.source === "lld" && onUpdateLld) {
@@ -144,6 +200,74 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
       onUpdateStar(item.itemId, starPatch);
     } else if (item.source === "action" && onUpdateWeek) {
       if (patch.status !== undefined) onUpdateWeek(item.targetWeek, { status: patch.status });
+    }
+  };
+
+  const updatePackItem = (item: StudyPackItem, patch: { status?: ItemStatus; confidence?: number | null; notes?: string }) => {
+    const completing = patch.status === "Completed" && item.status !== "Completed";
+    applyItemPatch(item, patch);
+
+    if (completing && currentPlan) {
+      const remainingOnDay = currentPlan.items.filter((i) => i.uid !== item.uid && i.status !== "Completed").length;
+      const otherWeekDaysIncomplete = weekDays.filter(
+        (d) => d.day !== currentPlan.day && d.completedItems < d.totalItems
+      ).length;
+
+      if (remainingOnDay === 0 && otherWeekDaysIncomplete === 0) {
+        fireCelebration(
+          "week",
+          `WEEK ${String(currentPlan.week).padStart(2, "0")} CLEARED`,
+          `${currentPlan.weekTheme} — full week 100% locked`,
+          1000,
+          "MARK 85 // WEEK COMPLETE"
+        );
+      } else if (remainingOnDay === 0) {
+        fireCelebration(
+          "day",
+          `Day ${currentPlan.day} Complete (${currentPlan.totalItems}/${currentPlan.totalItems})`,
+          currentPlan.weekTheme,
+          350,
+          "DAILY PROTOCOL COMPLETE"
+        );
+      } else {
+        const xp = item.lane === "concept" || item.source === "lld" ? 150 : 100;
+        fireCelebration(
+          "task",
+          "MISSION ACCOMPLISHED",
+          `${item.sheetLabel} · ${item.title.slice(0, 48)}${item.title.length > 48 ? "…" : ""}`,
+          xp
+        );
+      }
+    }
+  };
+
+  const toggleWholeDay = (dayPlan: typeof currentPlan) => {
+    const allDone = dayPlan.totalItems > 0 && dayPlan.completedItems === dayPlan.totalItems;
+    const targetStatus: ItemStatus = allDone ? "Not Started" : "Completed";
+    for (const it of dayPlan.items) {
+      if (it.status !== targetStatus) applyItemPatch(it, { status: targetStatus });
+    }
+    if (!allDone) {
+      const otherWeekDaysIncomplete = plans.filter(
+        (d) => d.week === dayPlan.week && d.day !== dayPlan.day && d.completedItems < d.totalItems
+      ).length;
+      if (otherWeekDaysIncomplete === 0) {
+        fireCelebration(
+          "week",
+          `WEEK ${String(dayPlan.week).padStart(2, "0")} CLEARED`,
+          `${dayPlan.weekTheme} — full week 100% locked`,
+          1000,
+          "MARK 85 // WEEK COMPLETE"
+        );
+      } else {
+        fireCelebration(
+          "day",
+          `Day ${dayPlan.day} Complete (${dayPlan.totalItems}/${dayPlan.totalItems})`,
+          dayPlan.weekTheme,
+          350,
+          "DAILY PROTOCOL COMPLETE"
+        );
+      }
     }
   };
 
@@ -328,6 +452,34 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
                   </select>
                 </div>
               </div>
+
+              {/* Stark HUD XP + Sound / Animation Controls */}
+              <div className="dp-ctrl-group">
+                <span className="dp-ctrl-label">Stark HUD</span>
+                <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                  <span className="dp-xp-badge mono" title="Total XP from completed tasks, days, and weeks">
+                    {totalXp.toLocaleString()} XP
+                  </span>
+                  <button
+                    type="button"
+                    className={fxPrefs.sound ? "dp-chip active" : "dp-chip"}
+                    onClick={() => toggleFx("sound")}
+                    title={fxPrefs.sound ? "Sound effects ON" : "Sound effects OFF"}
+                    aria-label={fxPrefs.sound ? "Mute sound effects" : "Enable sound effects"}
+                  >
+                    {fxPrefs.sound ? <Volume2 size={13} /> : <VolumeX size={13} />}
+                  </button>
+                  <button
+                    type="button"
+                    className={fxPrefs.animations ? "dp-chip active" : "dp-chip"}
+                    onClick={() => toggleFx("animations")}
+                    title={fxPrefs.animations ? "Celebration animations ON" : "Celebration animations OFF"}
+                    aria-label={fxPrefs.animations ? "Disable animations" : "Enable animations"}
+                  >
+                    {fxPrefs.animations ? <Zap size={13} /> : <ZapOff size={13} />}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -370,6 +522,7 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
             <div className="dp-day-pills">
               {weekDays.map((wd) => {
                 const isActive = wd.day === currentPlan.day;
+                const allDone = wd.totalItems > 0 && wd.completedItems === wd.totalItems;
                 const stateCls =
                   wd.completionPct >= 85
                     ? "done"
@@ -379,18 +532,29 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
                         ? "partial"
                         : "";
                 return (
-                  <button
-                    key={wd.day}
-                    type="button"
-                    className={`dp-day-pill ${stateCls}${isActive ? " active" : ""}`}
-                    onClick={() => { setSelectedDay(wd.day); setExpandedUid(null); }}
-                  >
-                    <span className="mono" style={{ fontSize: 11, fontWeight: 700 }}>D{wd.day}</span>
-                    <span className="mono" style={{ fontSize: 10 }}>{wd.completionPct}%</span>
-                    <div className="dp-pill-bar">
-                      <div style={{ width: `${wd.completionPct}%` }} />
-                    </div>
-                  </button>
+                  <div key={wd.day} className="dp-day-slot">
+                    <button
+                      type="button"
+                      className={`dp-day-pill ${stateCls}${isActive ? " active" : ""}`}
+                      onClick={() => { setSelectedDay(wd.day); setExpandedUid(null); }}
+                    >
+                      <span className="mono" style={{ fontSize: 11, fontWeight: 700 }}>D{wd.day}</span>
+                      <span className="mono" style={{ fontSize: 10 }}>{wd.completionPct}%</span>
+                      <div className="dp-pill-bar">
+                        <div style={{ width: `${wd.completionPct}%` }} />
+                      </div>
+                    </button>
+                    <label className={`dp-day-check${allDone ? " checked" : ""}`} title={`Mark Day ${wd.day} ${allDone ? "incomplete" : "complete"}`}>
+                      <input
+                        type="checkbox"
+                        checked={allDone}
+                        onChange={() => toggleWholeDay(wd)}
+                        aria-label={`Mark Day ${wd.day} complete`}
+                      />
+                      <span className="dp-day-check-box">{allDone ? <Check size={10} strokeWidth={3} /> : null}</span>
+                      <span className="mono" style={{ fontSize: 9.5 }}>{allDone ? "DONE" : "TICK"}</span>
+                    </label>
+                  </div>
                 );
               })}
             </div>
@@ -1012,6 +1176,11 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
           </div>
         </div>
       )}
+      <ArcReactorOverlay
+        event={celebration}
+        animationsEnabled={fxPrefs.animations}
+        onClose={() => setCelebration(null)}
+      />
     </div>
   );
 }

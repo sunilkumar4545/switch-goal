@@ -616,10 +616,134 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 /* Reduced motion: preserve crisp color/opacity feedback, soften spatial movement */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .view-stage, .dp-stage, .dp-card-detail, .expand-row-detail, .sg-toast, .dp-check.checked svg {
+  .view-stage, .dp-stage, .dp-card-detail, .expand-row-detail, .sg-toast, .dp-check.checked svg,
+  .arc-spin-slow, .arc-spin-rev, .arc-card, .arc-xp, .jarvis-toast {
     animation: none !important;
   }
   .bar-fill, .dp-day-pill, .demos button, .btn-ink, .btn-outline, .btn-ghost-dark {
     transition-duration: 0.12s !important;
   }
 }
+
+/* ============================================================================
+   TONY STARK / ARC REACTOR COMPLETION EXPERIENCE + DAY CHECKBOX
+   Electric blue (#38bdf8), Iron Man red (#e23636), gold (#d4af37)
+   ============================================================================ */
+.dp-xp-badge {
+  display: inline-flex; align-items: center;
+  padding: 6px 10px; font-size: 11px; font-weight: 800; letter-spacing: .04em;
+  background: rgba(56, 189, 248, 0.12); color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  white-space: nowrap;
+}
+
+.dp-day-slot { display: grid; gap: 4px; }
+.dp-day-check {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 4px 6px; border: 1px solid #2b3040; background: #0e1016; color: #8c94a5;
+  cursor: pointer; user-select: none;
+  transition: border-color .16s var(--ease-fast), color .16s var(--ease-fast), background-color .16s var(--ease-fast);
+}
+.dp-day-check:hover { border-color: #38bdf8; color: #e0f2fe; }
+.dp-day-check input { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+.dp-day-check-box {
+  width: 13px; height: 13px; border: 1.5px solid #596075;
+  display: grid; place-items: center; background: #0a0b0e; color: #0a0b0e;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.dp-day-check.checked { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; }
+.dp-day-check.checked .dp-day-check-box { background: #38bdf8; border-color: #38bdf8; color: #041524; }
+
+@keyframes arcSpin { to { transform: rotate(360deg); } }
+@keyframes arcSpinRev { to { transform: rotate(-360deg); } }
+@keyframes arcBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes arcCardIn {
+  from { opacity: 0; transform: scale(0.88) translateY(14px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes arcXpFloat {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  45% { opacity: 1; transform: translateY(-2px) scale(1.06); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes jarvisSlide {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.arc-backdrop {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(5, 7, 11, 0.72);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.arc-backdrop.fx-on { animation: arcBackdropIn 0.22s var(--ease-out) both; }
+.arc-backdrop.is-week {
+  background: radial-gradient(circle at center, rgba(56, 189, 248, 0.22) 0%, rgba(226, 54, 54, 0.14) 38%, rgba(5, 7, 11, 0.9) 75%);
+}
+
+.arc-card {
+  position: relative; width: min(440px, 100%);
+  padding: 28px 26px 24px; text-align: center;
+  background: linear-gradient(160deg, #101520 0%, #090b10 100%);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-top: 3px solid #e23636;
+  box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.85), 0 0 42px -14px rgba(56, 189, 248, 0.45);
+}
+.arc-card.is-week {
+  width: min(520px, 100%); padding: 36px 32px 30px;
+  border-color: rgba(212, 175, 55, 0.7);
+  border-top: 3px solid #e23636;
+  box-shadow: 0 32px 90px -16px rgba(0, 0, 0, 0.92), 0 0 70px -18px rgba(56, 189, 248, 0.6);
+}
+.fx-on .arc-card { animation: arcCardIn 0.34s var(--ease-out) both; }
+
+.arc-close {
+  position: absolute; top: 12px; right: 12px; border: 0; background: none;
+  color: #8c94a5; cursor: pointer; padding: 4px;
+}
+.arc-close:hover { color: #f2f4f8; }
+
+.arc-reactor-wrap { width: 112px; height: 112px; margin: 0 auto 12px; }
+.arc-reactor-wrap.lg { width: 148px; height: 148px; margin-bottom: 16px; }
+.arc-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.65)); }
+.arc-spin-slow { transform-origin: 80px 80px; }
+.arc-spin-rev { transform-origin: 80px 80px; }
+.fx-on .arc-spin-slow { animation: arcSpin 6s linear infinite; }
+.fx-on .arc-spin-rev { animation: arcSpinRev 4s linear infinite; }
+
+.arc-eyebrow { font-size: 10px; letter-spacing: .18em; color: #7dd3fc; margin-bottom: 6px; }
+.arc-title { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 900; letter-spacing: .04em; color: #ffffff; }
+.arc-card.is-week .arc-title { font-size: clamp(26px, 3.6vw, 34px); color: #f7dc79; }
+
+.arc-xp {
+  display: inline-block; margin-top: 10px; padding: 4px 12px;
+  font-size: 16px; font-weight: 800; color: #e0f7ff;
+  background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.5);
+}
+.fx-on .arc-xp { animation: arcXpFloat 0.48s var(--ease-out) both; }
+
+.arc-quote { margin: 14px 0 0; font-size: 13.5px; line-height: 1.5; color: #cfd5e2; font-style: italic; }
+.arc-sub { margin-top: 10px; font-size: 11px; color: #8c94a5; }
+
+/* JARVIS Daily Complete HUD Toast */
+.jarvis-toast {
+  position: fixed; right: 20px; bottom: 22px; z-index: 75;
+  display: flex; align-items: center; gap: 14px;
+  width: min(440px, calc(100vw - 32px)); padding: 14px 16px;
+  background: linear-gradient(135deg, #0d131d 0%, #090b10 100%);
+  border: 1px solid rgba(56, 189, 248, 0.6); border-left: 3px solid #38bdf8;
+  box-shadow: 0 22px 50px -16px rgba(0, 0, 0, 0.85), 0 0 28px -12px rgba(56, 189, 248, 0.5);
+  cursor: pointer;
+}
+.jarvis-toast.fx-on { animation: jarvisSlide 0.3s var(--ease-out) both; }
+.jarvis-mini-core {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid #38bdf8; display: grid; place-items: center;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+}
+.arc-core-dot { width: 12px; height: 12px; border-radius: 50%; background: #e0f7ff; box-shadow: 0 0 10px #38bdf8; }
+.jarvis-tag { font-family: var(--font-code); font-size: 9.5px; letter-spacing: .14em; color: #7dd3fc; margin-bottom: 2px; }
+.jarvis-title { font-size: 14px; font-weight: 800; color: #ffffff; }
+.jarvis-quote { font-size: 11.5px; color: #b7c2d4; margin-top: 2px; font-style: italic; }
+.jarvis-xp { flex: none; font-size: 13px; font-weight: 800; color: #f5d873; white-space: nowrap; }
