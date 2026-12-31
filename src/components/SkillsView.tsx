@@ -219,7 +219,7 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
           MODE 1: ADAPTIVE DAILY 3-HOUR PARALLEL LEARNING PACK
           ==================================================================== */}
       {mode === "daily" && currentPlan && (
-        <div>
+        <div key={`day-mode-${dailyHours}-${includeStretch}-${includeAwareness}`} className="view-stage">
           {/* Dark Command Header: Day Controls + Daily Budget + Focus Timer */}
           <div className="dp-command">
             <div className="dp-day-nav">
@@ -391,6 +391,7 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
           </div>
 
           {/* Progress % + Adaptive Day N+1 Forecast */}
+          <div key={`day-${currentPlan.day}`} className="dp-stage">
           <div className="dp-adapt-grid">
             <div className="panel dp-progress-card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
@@ -748,6 +749,7 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
               );
             })}
           </div>
+          </div>
         </div>
       )}
 
@@ -755,25 +757,27 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
           MODE 2: MASTER 16-WEEK SPREADSHEET VIEW (ALL TOPICS & HOURS)
           ==================================================================== */}
       {mode === "sheet" && (
-        <MasterSheetView
-          state={state}
-          onJumpToWeek={(week) => {
-            const first = plans.find((p) => p.week === week);
-            if (first) setSelectedDay(first.day);
-            setMode("daily");
-          }}
-          onOpenSkill={(key) => {
-            onSelectSkill(key);
-            setMode("library");
-          }}
-        />
+        <div className="view-stage">
+          <MasterSheetView
+            state={state}
+            onJumpToWeek={(week) => {
+              const first = plans.find((p) => p.week === week);
+              if (first) setSelectedDay(first.day);
+              setMode("daily");
+            }}
+            onOpenSkill={(key) => {
+              onSelectSkill(key);
+              setMode("library");
+            }}
+          />
+        </div>
       )}
 
       {/* ====================================================================
           MODE 3: CLASSIC ALL 22 TRACKS LIBRARY
           ==================================================================== */}
       {mode === "library" && (
-        <div className="skills-layout">
+        <div className="skills-layout view-stage">
           <aside className="skill-rail" aria-label="Skill tracks">
             {state.skills.map((sk) => {
               const st = getSkillStats(sk);

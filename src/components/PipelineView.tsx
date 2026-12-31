@@ -131,6 +131,7 @@ export function PipelineView({
         </button>
       </div>
 
+      <div key={sub} className="view-stage">
       {sub === "targets" && (
         <>
           <div className="filter-bar">
@@ -511,6 +512,7 @@ export function PipelineView({
           </p>
         </div>
       )}
+      </div>
     </div>
   );
 }

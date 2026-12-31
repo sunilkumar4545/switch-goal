@@ -67,6 +67,7 @@ export function PlanView({ state, metrics, onUpdateWeek, onUpdateScorecard, onOp
         </button>
       </div>
 
+      <div key={sub} className="view-stage">
       {sub === "roadmap" ? (
         <>
           <div className="filter-bar">
@@ -326,6 +327,7 @@ export function PlanView({ state, metrics, onUpdateWeek, onUpdateScorecard, onOp
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

@@ -55,9 +55,22 @@ export function Site() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [selectedSkillKey, setSelectedSkillKey] = useState<string>("1_Java_Core");
   const [searchQuery, setSearchQuery] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const navRowRef = useRef<HTMLDivElement>(null);
+  const toastTimer = useRef<number | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+  };
+
+  const handleExport = () => {
+    exportStateAsJson(state);
+    showToast("Backup downloaded as JSON");
+  };
 
   useEffect(() => {
     const loaded = loadTrackerState();
@@ -204,6 +217,7 @@ export function Site() {
   const handleReset = () => {
     if (window.confirm("Reset all progress back to the original Excel baseline?")) {
       setState(resetTrackerState());
+      showToast("Reset to Excel baseline");
     }
   };
 
@@ -333,7 +347,7 @@ export function Site() {
                     >
                       Recall <ExternalLink size={11} />
                     </a>
-                    <button type="button" className="btn-ghost-dark" onClick={() => exportStateAsJson(state)}>
+                    <button type="button" className="btn-ghost-dark" onClick={handleExport}>
                       backup.json
                     </button>
                   </div>
@@ -416,7 +430,7 @@ export function Site() {
               >
                 <ExternalLink size={13} /> Recall Notes
               </a>
-              <button type="button" className="btn-outline" onClick={() => exportStateAsJson(state)}>
+              <button type="button" className="btn-outline" onClick={handleExport}>
                 <Download size={13} /> Export JSON
               </button>
               <button type="button" className="btn-outline" onClick={handleReset}>
@@ -425,6 +439,7 @@ export function Site() {
             </div>
           </div>
 
+          <div key={activeTab} className="view-stage">
           {activeTab === "overview" && (
             <OverviewView
               state={state}
@@ -491,6 +506,7 @@ export function Site() {
               onUpdateCriterionWeight={updateCriterionWeight}
             />
           )}
+          </div>
         </div>
 
         <footer className="ws-footer">
@@ -510,6 +526,7 @@ export function Site() {
 
       {/* Original DemoTools only shows if ?demo=1 is present in URL */}
       <DemoTools site={site} setSite={setSite} />
+      {toast && <div className="sg-toast" role="status" aria-live="polite">{toast}</div>}
     </div>
   );
 }

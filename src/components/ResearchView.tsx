@@ -52,6 +52,7 @@ export function ResearchView({ state, onUpdateResource }: Props) {
         </button>
       </div>
 
+      <div key={sub} className="view-stage">
       {sub === "market" && (
         <div className="table-wrap">
           <table className="ed-table">
@@ -254,6 +255,7 @@ export function ResearchView({ state, onUpdateResource }: Props) {
           </table>
         </div>
       )}
+      </div>
     </div>
   );
 }

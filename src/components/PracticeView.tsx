@@ -52,6 +52,7 @@ export function PracticeView({ state, onUpdateLld, onUpdateProject }: Props) {
         </button>
       </div>
 
+      <div key={sub} className="view-stage">
       {sub === "lld" ? (
         <>
           <div className="filter-bar">
@@ -279,6 +280,7 @@ export function PracticeView({ state, onUpdateLld, onUpdateProject }: Props) {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }
