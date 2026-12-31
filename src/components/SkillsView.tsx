@@ -18,10 +18,12 @@ import {
   Terminal,
   AlertCircle,
   Briefcase,
+  Table2,
 } from "lucide-react";
 import type { ActiveTab, ItemStatus, LldProblem, ProjectTask, SkillItem, StarStory, TrackerState } from "@/data/types";
 import { getSkillStats } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
+import { MasterSheetView } from "@/components/MasterSheetView";
 
 interface Props {
   state: TrackerState;
@@ -50,7 +52,7 @@ function formatClock(secs: number): string {
 }
 
 export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateItem, onUpdateLld, onUpdateProject, onUpdateStar, onUpdateWeek, onNavigate }: Props) {
-  const [mode, setMode] = useState<"daily" | "library">("daily");
+  const [mode, setMode] = useState<"daily" | "sheet" | "library">("daily");
   const [dailyHours, setDailyHours] = useState<number>(3);
   const [includeStretch, setIncludeStretch] = useState<boolean>(false);
   const [includeAwareness, setIncludeAwareness] = useState<boolean>(false);
@@ -188,13 +190,20 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button
             type="button"
             className={mode === "daily" ? "btn-ink" : "btn-outline"}
             onClick={() => setMode("daily")}
           >
             <Layers size={14} /> Daily {dailyHours}h Pack
+          </button>
+          <button
+            type="button"
+            className={mode === "sheet" ? "btn-ink" : "btn-outline"}
+            onClick={() => setMode("sheet")}
+          >
+            <Table2 size={14} /> Master Sheet (16 Wks)
           </button>
           <button
             type="button"
@@ -743,7 +752,25 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
       )}
 
       {/* ====================================================================
-          MODE 2: CLASSIC ALL 22 TRACKS LIBRARY
+          MODE 2: MASTER 16-WEEK SPREADSHEET VIEW (ALL TOPICS & HOURS)
+          ==================================================================== */}
+      {mode === "sheet" && (
+        <MasterSheetView
+          state={state}
+          onJumpToWeek={(week) => {
+            const first = plans.find((p) => p.week === week);
+            if (first) setSelectedDay(first.day);
+            setMode("daily");
+          }}
+          onOpenSkill={(key) => {
+            onSelectSkill(key);
+            setMode("library");
+          }}
+        />
+      )}
+
+      {/* ====================================================================
+          MODE 3: CLASSIC ALL 22 TRACKS LIBRARY
           ==================================================================== */}
       {mode === "library" && (
         <div className="skills-layout">
