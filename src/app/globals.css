@@ -1115,9 +1115,10 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   position: absolute; left: 0; right: 0;
   height: 200%;
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-weight: 900;
+  font-family: var(--font-anton), var(--font-display), sans-serif;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  line-height: 1; color: #f2f0eb;
+  line-height: 1; letter-spacing: 0.01em; color: #f2f0eb;
 }
 .fc-top .fc-glyph { top: 0; }
 .fc-bottom .fc-glyph { bottom: 0; }
@@ -1133,9 +1134,8 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 .fc-seam {
-  position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+  position: absolute; left: 0; right: 0; top: 50%; height: 1.5px;
   transform: translateY(-50%); background: #050506; z-index: 5;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .fc-hinge {
   position: absolute; top: 50%; transform: translateY(-50%);
@@ -1198,11 +1198,14 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .fc-flip-top, .fc-flip-bottom, .fc-overlay { animation: none !important; }
 }
 
-/* Inline visible Flip Clock panel inside Skills (Desktop & Mobile) */
+.mh-util-split { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mh-util-split .mh-util-btn { justify-content: center; }
+
+/* Centered, Large Mechanical Flip Clock panel inside Skills (Desktop & Mobile) */
 .fci {
   width: 100%; max-width: 100%; min-width: 0;
-  display: flex; align-items: center; justify-content: space-between; gap: 20px;
-  padding: 16px 20px; margin-bottom: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+  padding: 18px 20px 22px; margin-bottom: 14px;
   border-radius: 6px;
   border: 1px solid var(--fci-bd);
   background: var(--fci-bg); color: var(--fci-fg);
@@ -1214,103 +1217,102 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   --fci-muted: #8e939e;
   --fci-ctrl-bg: #17191f;
   --fci-ctrl-bd: #2a2e38;
-  --fc-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.8);
+  --fc-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.85);
 }
 .fci-theme-yellow {
   --fci-bg: #e6da52;
   --fci-bd: #cfc23f;
   --fci-fg: #161614;
-  --fci-muted: rgba(22, 22, 20, 0.7);
+  --fci-muted: rgba(22, 22, 20, 0.72);
   --fci-ctrl-bg: rgba(22, 22, 20, 0.12);
   --fci-ctrl-bd: rgba(22, 22, 20, 0.24);
-  --fc-shadow: 0 12px 22px -12px rgba(48, 42, 0, 0.45);
+  --fc-shadow: 0 16px 30px -14px rgba(48, 42, 0, 0.45);
 }
 .fci-display {
-  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 100%; display: flex; align-items: center; justify-content: center;
+  padding: 6px 0;
 }
-.fci-board { gap: 8px; }
+.fci-board { gap: 12px; }
 .fc-card.fc-md {
-  width: 48px; height: 68px; font-size: 44px; border-radius: 7px;
+  width: 96px; height: 136px; font-size: 92px; border-radius: 12px;
 }
 .fci-board.has-hours .fc-card.fc-md {
-  width: 38px; height: 56px; font-size: 35px; border-radius: 6px;
+  width: 74px; height: 108px; font-size: 72px; border-radius: 10px;
 }
 .fci-colon {
-  font-family: var(--font-display); font-weight: 900;
-  font-size: 34px; line-height: 1; color: var(--fci-muted);
-  user-select: none; margin-top: -4px;
+  font-family: var(--font-anton), var(--font-display), sans-serif; font-weight: 400;
+  font-size: 56px; line-height: 1; color: var(--fci-muted);
+  user-select: none; margin-top: -6px;
 }
 .fci-controls {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column; gap: 9px;
+  width: 100%; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
 .fci-head-row {
+  width: 100%;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
 .fci-title {
-  font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--fci-muted);
+  font-size: 10.5px; font-weight: 800; letter-spacing: .14em; color: var(--fci-muted);
+  display: inline-flex; align-items: center;
 }
 .fci-icon-group { display: flex; gap: 5px; flex: none; }
 .fci-mini-btn {
-  width: 28px; height: 28px; border-radius: 4px;
+  width: 30px; height: 30px; border-radius: 4px;
   border: 1px solid var(--fci-ctrl-bd); background: var(--fci-ctrl-bg);
   color: var(--fci-fg); display: grid; place-items: center; cursor: pointer;
 }
 .fci-mini-btn.on { border-color: #1fa971; }
-.fci-action-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.fci-action-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .fci-start-btn {
-  height: 34px; padding: 0 16px; border-radius: 4px; border: 0;
+  height: 38px; min-width: 128px; padding: 0 20px; border-radius: 5px; border: 0;
   background: #dc2626; color: #fff;
-  font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  font-size: 12.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
 }
 .fci-start-btn.running { background: #16181d; color: #f2f0eb; border: 1px solid #30343e; }
 .fci-sec-btn {
-  height: 34px; padding: 0 12px; border-radius: 4px;
+  height: 38px; padding: 0 14px; border-radius: 5px;
   border: 1px solid var(--fci-ctrl-bd); background: var(--fci-ctrl-bg);
   color: var(--fci-fg); font-size: 12px; font-weight: 700;
   display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
 }
-.fci-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.fci-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .fci-preset {
-  padding: 4px 8px; border-radius: 3px;
+  padding: 5px 10px; border-radius: 4px;
   border: 1px solid var(--fci-ctrl-bd); background: var(--fci-ctrl-bg);
-  color: var(--fci-fg); font-size: 10.5px; font-weight: 700; cursor: pointer;
+  color: var(--fci-fg); font-size: 11px; font-weight: 700; cursor: pointer;
 }
 .fci-preset:hover { border-color: #dc2626; }
-.fci-custom-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fci-custom-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .fci-field {
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 0 7px; height: 32px; border-radius: 4px;
+  padding: 0 8px; height: 34px; border-radius: 4px;
   border: 1px solid var(--fci-ctrl-bd); background: var(--fci-ctrl-bg);
   color: var(--fci-fg); font-size: 10.5px; font-weight: 700;
 }
 .fci-field input {
-  width: 34px; border: 0; background: transparent; color: inherit;
-  font-family: var(--font-code); font-size: 12.5px; font-weight: 800; text-align: center;
+  width: 36px; border: 0; background: transparent; color: inherit;
+  font-family: var(--font-code); font-size: 13px; font-weight: 800; text-align: center;
   outline: none;
 }
 .fci-set-btn {
-  height: 32px; padding: 0 12px; border-radius: 4px;
+  height: 34px; padding: 0 14px; border-radius: 4px;
   border: 1px solid #f2f0eb; background: #f2f0eb; color: #0a0b0d;
   font-size: 11.5px; font-weight: 800; cursor: pointer;
 }
 .fci-theme-yellow .fci-set-btn { background: #141518; color: #f2f0eb; border-color: #141518; }
 
-/* Compact mobile Skills stacking — fits 360px cleanly with zero overflow */
+/* Compact mobile Skills centering — fits 360px cleanly with large crisp digits */
 .fci.fci-compact {
-  flex-direction: column; align-items: stretch; gap: 12px;
-  padding: 13px 12px; margin-bottom: 0; border-radius: 4px;
+  gap: 14px; padding: 14px 12px 16px; margin-bottom: 0; border-radius: 4px;
 }
+.fci.fci-compact .fci-board { gap: 8px; }
 .fci.fci-compact .fc-card.fc-md {
-  width: 44px; height: 64px; font-size: 40px; border-radius: 6px;
+  width: 60px; height: 88px; font-size: 58px; border-radius: 8px;
 }
 .fci.fci-compact .fci-board.has-hours .fc-card.fc-md {
-  width: 34px; height: 50px; font-size: 31px;
+  width: 44px; height: 64px; font-size: 42px; border-radius: 6px;
 }
-.fci.fci-compact .fci-action-row { display: grid; grid-template-columns: 1fr auto auto; }
-.fci.fci-compact .fci-presets { justify-content: flex-start; }
-
-@media (max-width: 860px) {
-  .fci { flex-direction: column; align-items: stretch; gap: 14px; }
-}
+.fci.fci-compact .fci-colon { font-size: 36px; }
+.fci.fci-compact .fci-action-row { display: grid; grid-template-columns: 1fr auto auto; width: 100%; }

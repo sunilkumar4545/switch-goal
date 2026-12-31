@@ -9,10 +9,6 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
-  Maximize2,
-  Pause,
-  Play,
-  RotateCcw,
   X,
 } from "lucide-react";
 import type {
@@ -49,12 +45,6 @@ const LANE_FILTERS: { id: "all" | StudyLane; label: string }[] = [
   { id: "career", label: "Career" },
   { id: "revisit", label: "Revisit" },
 ];
-
-function fmtClock(secs: number): string {
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
 
 export function MobileHud({
   state,
@@ -330,46 +320,14 @@ export function MobileHud({
               })}
             </div>
 
-            {/* Compact Single-Row Focus Timer + Daily Goal + Syllabus Button */}
-            <div className="mh-util-row">
-              <div className="mh-timer-pill">
-                {timerRunning && <span className="timer-live-dot" aria-hidden="true" />}
-                <span className="mono" style={{ fontSize: 13, fontWeight: 800 }}>{fmtClock(timerSecs)}</span>
-                <button type="button" className="mh-tiny-btn" onClick={() => setTimerRunning((v) => !v)} aria-label="Start or pause timer">
-                  {timerRunning ? <Pause size={12} /> : <Play size={12} />}
-                </button>
-                <button type="button" className="mh-tiny-btn" onClick={() => { setTimerRunning(false); setTimerSecs(timerPreset * 60); }} aria-label="Reset timer">
-                  <RotateCcw size={11} />
-                </button>
-                <button
-                  type="button"
-                  className="mh-tiny-btn mono"
-                  onClick={() => {
-                    const next = timerPreset === 45 ? 60 : timerPreset === 60 ? 25 : 45;
-                    setTimerPreset(next);
-                    setTimerRunning(false);
-                    setTimerSecs(next * 60);
-                  }}
-                >
-                  {timerPreset}m
-                </button>
-                <button
-                  type="button"
-                  className="mh-tiny-btn"
-                  onClick={() => setFlipOpen(true)}
-                  aria-label="Open full-screen Flip Clock"
-                  title="Open Flip Clock"
-                >
-                  <Maximize2 size={11} />
-                </button>
-              </div>
-
+            {/* Compact Budget + Syllabus Row */}
+            <div className="mh-util-row mh-util-split">
               <button type="button" className="mh-util-btn mono" onClick={() => setDailyHours((h) => (h === 3 ? 4 : h === 4 ? 2 : 3))}>
-                {dailyHours}h
+                Goal: {dailyHours}h / day
               </button>
 
               <button type="button" className="mh-util-btn mono" onClick={() => setSyllabusOpen(true)}>
-                <BookOpen size={12} /> Syllabus
+                <BookOpen size={12} /> Week Syllabus
               </button>
             </div>
 

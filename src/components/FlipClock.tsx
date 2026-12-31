@@ -548,6 +548,42 @@ export function FlipClockInline({
       className={`fci fci-theme-${theme}${compact ? " fci-compact" : ""}`}
       aria-label="Flip Clock Study Timer"
     >
+      <div className="fci-head-row">
+        <span className="fci-title mono">
+          {timerRunning && <span className="timer-live-dot" aria-hidden="true" style={{ marginRight: 6 }} />}
+          {timerRunning ? "FLIP CLOCK · RUNNING" : timerSecs === 0 ? "FLIP CLOCK · TIME UP" : "FLIP CLOCK"}
+        </span>
+        <div className="fci-icon-group">
+          <button
+            type="button"
+            className="fci-mini-btn"
+            onClick={toggleTheme}
+            title={theme === "obsidian" ? "Classic Yellow look" : "Obsidian Dark look"}
+            aria-label="Switch flip clock theme"
+          >
+            <span className={`fc-swatch ${theme}`} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`fci-mini-btn${soundOn ? " on" : ""}`}
+            onClick={toggleSound}
+            title={soundOn ? "Flip sound ON" : "Flip sound OFF"}
+            aria-label={soundOn ? "Mute flip sound" : "Enable flip sound"}
+          >
+            {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
+          </button>
+          <button
+            type="button"
+            className="fci-mini-btn"
+            onClick={onExpand}
+            title="Open full-screen Flip Clock"
+            aria-label="Open full-screen Flip Clock"
+          >
+            <Maximize2 size={13} />
+          </button>
+        </div>
+      </div>
+
       <div className="fci-display">
         <div className={`fc-board fci-board${showHours ? " has-hours" : ""}`}>
           {showHours && (
@@ -572,40 +608,6 @@ export function FlipClockInline({
       </div>
 
       <div className="fci-controls">
-        <div className="fci-head-row">
-          <span className="fci-title mono">
-            {timerRunning ? "FLIP CLOCK · RUNNING" : timerSecs === 0 ? "FLIP CLOCK · TIME UP" : "FLIP CLOCK"}
-          </span>
-          <div className="fci-icon-group">
-            <button
-              type="button"
-              className="fci-mini-btn"
-              onClick={toggleTheme}
-              title={theme === "obsidian" ? "Classic Yellow look" : "Obsidian Dark look"}
-              aria-label="Switch flip clock theme"
-            >
-              <span className={`fc-swatch ${theme}`} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`fci-mini-btn${soundOn ? " on" : ""}`}
-              onClick={toggleSound}
-              title={soundOn ? "Flip sound ON" : "Flip sound OFF"}
-              aria-label={soundOn ? "Mute flip sound" : "Enable flip sound"}
-            >
-              {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
-            </button>
-            <button
-              type="button"
-              className="fci-mini-btn"
-              onClick={onExpand}
-              title="Open full-screen Flip Clock"
-              aria-label="Open full-screen Flip Clock"
-            >
-              <Maximize2 size={13} />
-            </button>
-          </div>
-        </div>
 
         <div className="fci-action-row">
           <button

@@ -11,10 +11,6 @@ import {
   Code2,
   ExternalLink,
   Layers,
-  Maximize2,
-  Pause,
-  Play,
-  RotateCcw,
   Search,
   Terminal,
   AlertCircle,
@@ -46,12 +42,6 @@ const LANE_META: Record<StudyLane, { label: string; desc: string; icon: typeof B
   dsa: { label: "DSA Problem Solving", desc: "Ordered Easy → Medium → Hard", icon: Code2, accent: "#20b476" },
   career: { label: "Career & Behavioural", desc: "STAR stories, mocks, interviews & offers", icon: Briefcase, accent: "#5b9dff" },
 };
-
-function formatClock(secs: number): string {
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
 
 export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateItem, onUpdateLld, onUpdateProject, onUpdateStar, onUpdateWeek, onNavigate }: Props) {
   const [mode, setMode] = useState<"daily" | "sheet" | "library">("daily");
@@ -297,58 +287,6 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
                     onClick={() => setIncludeAwareness((v) => !v)}
                   >
                     +Aware
-                  </button>
-                </div>
-              </div>
-
-              {/* Built-in Study Timer */}
-              <div className="dp-ctrl-group">
-                <span className="dp-ctrl-label">
-                  {timerRunning && <span className="timer-live-dot" aria-hidden="true" />}
-                  {timerRunning ? "Deep Focus Live" : "Focus Timer"}
-                </span>
-                <div className="dp-timer">
-                  <span className="mono dp-timer-clock">{formatClock(timerSecs)}</span>
-                  <button
-                    type="button"
-                    className="dp-chip active"
-                    onClick={() => setTimerRunning((v) => !v)}
-                    aria-label={timerRunning ? "Pause timer" : "Start timer"}
-                  >
-                    {timerRunning ? <Pause size={12} /> : <Play size={12} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="dp-chip"
-                    onClick={() => { setTimerRunning(false); setTimerSecs(timerPreset * 60); }}
-                    aria-label="Reset timer"
-                  >
-                    <RotateCcw size={12} />
-                  </button>
-                  <select
-                    className="dp-timer-select"
-                    value={timerPreset}
-                    onChange={(e) => {
-                      const mins = Number(e.target.value);
-                      setTimerPreset(mins);
-                      setTimerRunning(false);
-                      setTimerSecs(mins * 60);
-                    }}
-                  >
-                    <option value={25}>25m</option>
-                    <option value={45}>45m</option>
-                    <option value={60}>60m</option>
-                    <option value={90}>90m</option>
-                    <option value={180}>3h</option>
-                  </select>
-                  <button
-                    type="button"
-                    className="dp-chip"
-                    onClick={() => setFlipOpen(true)}
-                    title="Open full-screen Flip Clock"
-                    aria-label="Open full-screen Flip Clock"
-                  >
-                    <Maximize2 size={12} />
                   </button>
                 </div>
               </div>
