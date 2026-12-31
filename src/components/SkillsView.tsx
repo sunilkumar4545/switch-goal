@@ -1,24 +1,137 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
-import type { ItemStatus, SkillItem, TrackerState } from "@/data/types";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  ExternalLink,
+  Layers,
+  Pause,
+  Play,
+  RotateCcw,
+  Search,
+  Terminal,
+  AlertCircle,
+} from "lucide-react";
+import type { ItemStatus, LldProblem, ProjectTask, SkillItem, TrackerState } from "@/data/types";
 import { getSkillStats } from "@/lib/calculations";
+import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
 
 interface Props {
   state: TrackerState;
   selectedSkillKey: string;
   onSelectSkill: (key: string) => void;
   onUpdateItem: (skillKey: string, itemId: string, patch: Partial<SkillItem>) => void;
+  onUpdateLld?: (id: string, patch: Partial<LldProblem>) => void;
+  onUpdateProject?: (id: string, patch: Partial<ProjectTask>) => void;
 }
 
-export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateItem }: Props) {
+const LANE_META: Record<StudyLane, { label: string; desc: string; icon: typeof BookOpen; accent: string }> = {
+  revisit: { label: "Quick Revision", desc: "Low confidence (≤ 2) from earlier days", icon: AlertCircle, accent: "var(--crimson)" },
+  concept: { label: "Core Theory", desc: "Concepts & interview architecture", icon: BookOpen, accent: "var(--ink)" },
+  practice: { label: "Hands-On Practice", desc: "Java programs, SQL, LLD & flagship build", icon: Terminal, accent: "var(--ochre)" },
+  dsa: { label: "DSA Problem Solving", desc: "Ordered Easy → Medium → Hard", icon: Code2, accent: "var(--forest)" },
+};
+
+function formatClock(secs: number): string {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateItem, onUpdateLld, onUpdateProject }: Props) {
+  const [mode, setMode] = useState<"daily" | "library">("daily");
+  const [dailyHours, setDailyHours] = useState<number>(3);
+  const [includeStretch, setIncludeStretch] = useState<boolean>(false);
+  const [selectedDay, setSelectedDay] = useState<number>(1);
+  const [expandedUid, setExpandedUid] = useState<string | null>(null);
+
+  // Built-in study timer (defaults to 45m focus block)
+  const [timerPreset, setTimerPreset] = useState<number>(45);
+  const [timerSecs, setTimerSecs] = useState<number>(45 * 60);
+  const [timerRunning, setTimerRunning] = useState<boolean>(false);
+
+  // Library browser state
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [weekFilter, setWeekFilter] = useState("All");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  // Load saved daily preferences cleanly once
+  useEffect(() => {
+    try {
+      const savedHrs = Number(window.localStorage.getItem("sg-daily-hrs"));
+      const savedDay = Number(window.localStorage.getItem("sg-active-day"));
+      if (savedHrs >= 1.5 && savedHrs <= 6) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setDailyHours(savedHrs);
+      }
+      if (savedDay >= 1) setSelectedDay(savedDay);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("sg-daily-hrs", String(dailyHours));
+      window.localStorage.setItem("sg-active-day", String(selectedDay));
+    } catch {
+      // ignore
+    }
+  }, [dailyHours, selectedDay]);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = window.setInterval(() => {
+      setTimerSecs((s) => {
+        if (s <= 1) {
+          setTimerRunning(false);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning]);
+
+  const plans = useMemo(
+    () => buildAdaptiveDailyPlan(state, dailyHours, includeStretch),
+    [state, dailyHours, includeStretch]
+  );
+
+  const safeDayIndex = Math.max(0, Math.min(plans.length - 1, selectedDay - 1));
+  const currentPlan = plans[safeDayIndex];
+  const nextPlan = plans[safeDayIndex + 1] ?? null;
+
+  const weekDays = useMemo(
+    () => (currentPlan ? plans.filter((p) => p.week === currentPlan.week) : []),
+    [plans, currentPlan]
+  );
+
+  const updatePackItem = (item: StudyPackItem, patch: { status?: ItemStatus; confidence?: number | null; notes?: string }) => {
+    if (item.source === "skill" && item.sheetKey) {
+      onUpdateItem(item.sheetKey, item.itemId, patch);
+    } else if (item.source === "lld" && onUpdateLld) {
+      const lldPatch: Partial<LldProblem> = {};
+      if (patch.status !== undefined) lldPatch.status = patch.status;
+      if (patch.notes !== undefined) lldPatch.notes = patch.notes;
+      onUpdateLld(item.itemId, lldPatch);
+    } else if (item.source === "project" && onUpdateProject) {
+      const projPatch: Partial<ProjectTask> = {};
+      if (patch.status !== undefined) projPatch.status = patch.status;
+      if (patch.notes !== undefined) projPatch.notes = patch.notes;
+      onUpdateProject(item.itemId, projPatch);
+    }
+  };
+
+  // Library computations
   const skill = state.skills.find((s) => s.key === selectedSkillKey) ?? state.skills[0];
   const stats = getSkillStats(skill);
 
@@ -45,250 +158,704 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
   const statusCls = (s: ItemStatus) => (s === "Completed" ? "completed" : s === "In Progress" ? "in-progress" : "");
   const tierCls = (t: string) => (t === "Core" ? "badge-core" : t === "Stretch" ? "badge-stretch" : "badge-awareness");
 
+  const lanesOrdered: StudyLane[] = ["revisit", "concept", "practice", "dsa"];
+
   return (
     <div>
+      {/* Header */}
       <div className="section-head">
         <div>
-          <p className="section-eyebrow">Sheets 01–22 / Curriculum &amp; Practice</p>
+          <p className="section-eyebrow">Adaptive Study Engine · 409 Items + 45 Project + 24 LLD</p>
           <h2 className="section-title">
-            409 items across <span className="serif-italic">22 tracks</span>
+            Daily <span className="serif-italic">{dailyHours}h parallel</span> learning pack
           </h2>
           <p className="section-desc">
-            Select a track on the left. Click any row to read subtopics, frequently asked interview questions, practice tasks, and save your own notes.
+            Learn theory, hands-on practice, and Easy→Medium DSA side by side every day. Your next day adapts automatically based on today&apos;s completion percentage and confidence ratings.
           </p>
+        </div>
+
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            type="button"
+            className={mode === "daily" ? "btn-ink" : "btn-outline"}
+            onClick={() => setMode("daily")}
+          >
+            <Layers size={14} /> Daily {dailyHours}h Pack
+          </button>
+          <button
+            type="button"
+            className={mode === "library" ? "btn-ink" : "btn-outline"}
+            onClick={() => setMode("library")}
+          >
+            <BookOpen size={14} /> All 22 Tracks
+          </button>
         </div>
       </div>
 
-      <div className="skills-layout">
-        {/* Left Rail */}
-        <aside className="skill-rail" aria-label="Skill tracks">
-          {state.skills.map((sk) => {
-            const st = getSkillStats(sk);
-            return (
+      {/* ====================================================================
+          MODE 1: ADAPTIVE DAILY 3-HOUR PARALLEL LEARNING PACK
+          ==================================================================== */}
+      {mode === "daily" && currentPlan && (
+        <div>
+          {/* Dark Command Header: Day Controls + Daily Budget + Focus Timer */}
+          <div className="dp-command">
+            <div className="dp-day-nav">
               <button
-                key={sk.key}
                 type="button"
-                className="skill-rail-item"
-                data-active={sk.key === skill.key}
-                onClick={() => {
-                  onSelectSkill(sk.key);
-                  setExpandedId(null);
-                  setWeekFilter("All");
-                }}
+                className="btn-ghost-dark"
+                disabled={currentPlan.day <= 1}
+                onClick={() => { setSelectedDay(Math.max(1, currentPlan.day - 1)); setExpandedUid(null); }}
               >
-                <span className="rail-idx">{String(sk.index).padStart(2, "0")}</span>
-                <span style={{ fontWeight: sk.key === skill.key ? 700 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {sk.name.split(" (")[0]}
-                </span>
-                <span className="rail-count">{st.coreDone}/{st.coreTotal}</span>
+                <ChevronLeft size={14} /> Prev
               </button>
-            );
-          })}
-        </aside>
 
-        {/* Right Detail Panel */}
-        <div style={{ minWidth: 0 }}>
-          <div className="panel" style={{ marginBottom: 16 }}>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-              <div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 6 }}>
-                  <span className={`badge ${skill.priority === "Must" ? "badge-must" : skill.priority === "Should" ? "badge-should" : "badge-plus"}`}>
-                    {skill.priority}
-                  </span>
-                  <span className="badge badge-stretch">{skill.kind === "practice" ? "Practice Set" : "Concept Sheet"}</span>
-                  <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>{skill.weeks}</span>
-                </div>
-                <h3 style={{ margin: 0, fontSize: 22, fontWeight: 900, letterSpacing: "-.02em" }}>{skill.shortTitle}</h3>
+              <div className="dp-day-title">
+                <span className="mono dp-day-kicker">
+                  WEEK {String(currentPlan.week).padStart(2, "0")} · {currentPlan.phase.toUpperCase()}
+                </span>
+                <h3>
+                  DAY {String(currentPlan.day).padStart(2, "0")} <span>/ {plans.length}</span>
+                </h3>
+                <p>{currentPlan.weekTheme}</p>
               </div>
-              <div style={{ minWidth: 160 }}>
-                <div className="mono" style={{ fontSize: 12, textAlign: "right", marginBottom: 5 }}>
-                  <strong>{stats.coreDone}</strong>/{stats.coreTotal} core · <strong>{Math.round(stats.corePct * 100)}%</strong>
-                </div>
-                <div className="bar-track">
-                  <div className={`bar-fill ${stats.corePct === 1 ? "forest" : "crimson"}`} style={{ width: `${Math.round(stats.corePct * 100)}%` }} />
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <div className="filter-bar">
-            <div style={{ position: "relative", flex: "1 1 220px" }}>
-              <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--ink-muted)" }} />
-              <input
-                type="text"
-                className="input-ed"
-                style={{ width: "100%", paddingLeft: 30 }}
-                placeholder={`Filter ${skill.items.length} items...`}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-            <select className="select-ed" value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}>
-              <option value="All">All Tiers</option>
-              <option value="Core">Core</option>
-              <option value="Stretch">Stretch</option>
-              <option value="Awareness">Awareness</option>
-            </select>
-            <select className="select-ed" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="All">All Status</option>
-              <option value="Not Started">Not Started</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Completed">Completed</option>
-            </select>
-            <select className="select-ed" value={weekFilter} onChange={(e) => setWeekFilter(e.target.value)}>
-              <option value="All">All Weeks</option>
-              {weeksAvailable.map((w) => <option key={w} value={String(w)}>Week {w}</option>)}
-            </select>
-            <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>{filtered.length} shown</span>
-          </div>
-
-          <div className="table-wrap">
-            <div style={{ minWidth: 820 }}>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "34px 38px minmax(200px, 1fr) 130px 92px 46px 128px 72px",
-                  alignItems: "center",
-                  background: "var(--ink)",
-                  color: "var(--ink-text)",
-                  fontFamily: "var(--font-code)",
-                  fontSize: 10,
-                  fontWeight: 600,
-                  letterSpacing: ".1em",
-                  textTransform: "uppercase",
-                }}
+              <button
+                type="button"
+                className="btn-ghost-dark"
+                disabled={currentPlan.day >= plans.length}
+                onClick={() => { setSelectedDay(Math.min(plans.length, currentPlan.day + 1)); setExpandedUid(null); }}
               >
-                <div style={{ padding: "11px 0" }} />
-                <div style={{ padding: "11px 6px" }}>#</div>
-                <div style={{ padding: "11px 8px" }}>{skill.kind === "practice" ? "Question / Program" : "Topic / Module"}</div>
-                <div style={{ padding: "11px 8px" }}>{skill.kind === "practice" ? "Category / Diff" : "Priority / Hrs"}</div>
-                <div style={{ padding: "11px 6px" }}>Tier</div>
-                <div style={{ padding: "11px 6px" }}>Wk</div>
-                <div style={{ padding: "11px 6px" }}>Status</div>
-                <div style={{ padding: "11px 6px" }}>Conf.</div>
-              </div>
-              {filtered.map((item) => {
-                const isOpen = expandedId === item.id;
-                return (
-                  <div key={item.id} style={{ background: isOpen ? "#faf7f0" : undefined }}>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "34px 38px minmax(200px, 1fr) 130px 92px 46px 128px 72px",
-                        alignItems: "center",
-                        borderBottom: "1px solid var(--paper-border)",
-                      }}
-                    >
-                      <button
-                        type="button"
-                        aria-label="Toggle details"
-                        onClick={() => setExpandedId(isOpen ? null : item.id)}
-                        style={{ border: 0, background: "none", cursor: "pointer", padding: "12px 0", display: "grid", placeItems: "center" }}
-                      >
-                        {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                      </button>
-                      <div className="mono" style={{ fontSize: 11, color: "var(--ink-muted)", padding: "10px 6px" }}>{item.num}</div>
-                      <button
-                        type="button"
-                        onClick={() => setExpandedId(isOpen ? null : item.id)}
-                        style={{ border: 0, background: "none", cursor: "pointer", textAlign: "left", padding: "10px 8px" }}
-                      >
-                        <div style={{ fontWeight: 700, fontSize: 13 }}>{item.title}</div>
-                        {item.notes && <div className="mono" style={{ fontSize: 10.5, color: "var(--ochre)", marginTop: 2 }}>Has notes</div>}
-                      </button>
-                      <div style={{ padding: "10px 8px", fontSize: 11.5 }}>
-                        {skill.kind === "practice" ? (
-                          <>
-                            <div style={{ fontWeight: 600 }}>{item.category}</div>
-                            <span className={`badge ${item.difficulty === "Hard" ? "badge-must" : item.difficulty === "Medium" ? "badge-should" : "badge-done"}`} style={{ marginTop: 2 }}>
-                              {item.difficulty || "—"}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="mono" style={{ fontSize: 11.5 }}>
-                            {item.priority} · {item.estHrs}h
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ padding: "10px 6px" }}>
-                        <span className={`badge ${tierCls(item.tier)}`}>{item.tier}</span>
-                      </div>
-                      <div className="mono" style={{ padding: "10px 6px", fontSize: 11.5 }}>
-                        {item.targetWeek ? `W${item.targetWeek}` : "—"}
-                      </div>
-                      <div style={{ padding: "8px 6px" }}>
-                        <select
-                          className={`status-select ${statusCls(item.status)}`}
-                          style={{ width: "100%" }}
-                          value={item.status}
-                          onChange={(e) => onUpdateItem(skill.key, item.id, { status: e.target.value as ItemStatus })}
-                        >
-                          <option value="Not Started">Not Started</option>
-                          <option value="In Progress">In Progress</option>
-                          <option value="Completed">Completed</option>
-                        </select>
-                      </div>
-                      <div style={{ padding: "8px 6px" }}>
-                        <select
-                          className="status-select"
-                          style={{
-                            width: "100%",
-                            background: item.confidence && item.confidence <= 2 ? "var(--crimson-bg)" : undefined,
-                            color: item.confidence && item.confidence <= 2 ? "var(--crimson)" : undefined,
-                          }}
-                          value={item.confidence ?? ""}
-                          onChange={(e) => onUpdateItem(skill.key, item.id, { confidence: e.target.value ? Number(e.target.value) : null })}
-                        >
-                          <option value="">—</option>
-                          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}/5</option>)}
-                        </select>
-                      </div>
-                    </div>
+                Next <ChevronRight size={14} />
+              </button>
+            </div>
 
-                    {isOpen && (
-                      <div className="expand-row-detail">
-                        {skill.kind === "practice" ? (
-                          <div className="detail-cols" style={{ gridTemplateColumns: "1fr" }}>
-                            <div>
-                              <div className="detail-label">Concept / Approach</div>
-                              <p className="detail-pre">{item.approach || "No approach note recorded."}</p>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="detail-cols">
-                            <div>
-                              <div className="detail-label">Detailed Subtopics</div>
-                              <p className="detail-pre">{item.subtopics || "—"}</p>
-                            </div>
-                            <div>
-                              <div className="detail-label">Frequently Asked Interview Qs</div>
-                              <p className="detail-pre">{item.interviewQuestions || "—"}</p>
-                            </div>
-                            <div>
-                              <div className="detail-label">Practice Programs / Tasks</div>
-                              <p className="detail-pre">{item.practiceTasks || "—"}</p>
-                            </div>
-                          </div>
-                        )}
-                        <div>
-                          <div className="detail-label">Personal Notes (auto-saved)</div>
-                          <textarea
-                            rows={2}
-                            className="textarea-ed"
-                            value={item.notes}
-                            placeholder="Write key takeaways, links to your solution, or weak spots to revise..."
-                            onChange={(e) => onUpdateItem(skill.key, item.id, { notes: e.target.value })}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+            <div className="dp-controls-right">
+              {/* Budget selector */}
+              <div className="dp-ctrl-group">
+                <span className="dp-ctrl-label">Daily Goal</span>
+                <div style={{ display: "flex", gap: 4 }}>
+                  {[2, 3, 4].map((h) => (
+                    <button
+                      key={h}
+                      type="button"
+                      className={dailyHours === h ? "dp-chip active" : "dp-chip"}
+                      onClick={() => { setDailyHours(h); setExpandedUid(null); }}
+                    >
+                      {h}h
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={includeStretch ? "dp-chip active" : "dp-chip"}
+                    title="Include Stretch items in daily packs"
+                    onClick={() => setIncludeStretch((v) => !v)}
+                  >
+                    +Stretch
+                  </button>
+                </div>
+              </div>
+
+              {/* Built-in Study Timer */}
+              <div className="dp-ctrl-group">
+                <span className="dp-ctrl-label">Focus Timer</span>
+                <div className="dp-timer">
+                  <span className="mono dp-timer-clock">{formatClock(timerSecs)}</span>
+                  <button
+                    type="button"
+                    className="dp-chip active"
+                    onClick={() => setTimerRunning((v) => !v)}
+                    aria-label={timerRunning ? "Pause timer" : "Start timer"}
+                  >
+                    {timerRunning ? <Pause size={12} /> : <Play size={12} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="dp-chip"
+                    onClick={() => { setTimerRunning(false); setTimerSecs(timerPreset * 60); }}
+                    aria-label="Reset timer"
+                  >
+                    <RotateCcw size={12} />
+                  </button>
+                  <select
+                    className="dp-timer-select"
+                    value={timerPreset}
+                    onChange={(e) => {
+                      const mins = Number(e.target.value);
+                      setTimerPreset(mins);
+                      setTimerRunning(false);
+                      setTimerSecs(mins * 60);
+                    }}
+                  >
+                    <option value={25}>25m</option>
+                    <option value={45}>45m</option>
+                    <option value={60}>60m</option>
+                    <option value={90}>90m</option>
+                    <option value={180}>3h</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Current Week Day-Map Strip */}
+          <div className="dp-week-strip">
+            <div className="dp-week-strip-head">
+              <span className="mono" style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
+                Week {currentPlan.week} Schedule ({weekDays.length} days)
+              </span>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: "4px 10px", fontSize: 11 }}
+                  disabled={currentPlan.week <= 1}
+                  onClick={() => {
+                    const prev = plans.find((p) => p.week === currentPlan.week - 1);
+                    if (prev) setSelectedDay(prev.day);
+                  }}
+                >
+                  ← Week {Math.max(1, currentPlan.week - 1)}
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: "4px 10px", fontSize: 11 }}
+                  disabled={currentPlan.week >= plans[plans.length - 1].week}
+                  onClick={() => {
+                    const nxt = plans.find((p) => p.week === currentPlan.week + 1);
+                    if (nxt) setSelectedDay(nxt.day);
+                  }}
+                >
+                  Week {Math.min(plans[plans.length - 1].week, currentPlan.week + 1)} →
+                </button>
+              </div>
+            </div>
+            <div className="dp-day-pills">
+              {weekDays.map((wd) => {
+                const isActive = wd.day === currentPlan.day;
+                const stateCls =
+                  wd.completionPct >= 85
+                    ? "done"
+                    : wd.mode === "recovery"
+                      ? "recovery"
+                      : wd.completionPct > 0
+                        ? "partial"
+                        : "";
+                return (
+                  <button
+                    key={wd.day}
+                    type="button"
+                    className={`dp-day-pill ${stateCls}${isActive ? " active" : ""}`}
+                    onClick={() => { setSelectedDay(wd.day); setExpandedUid(null); }}
+                  >
+                    <span className="mono" style={{ fontSize: 11, fontWeight: 700 }}>D{wd.day}</span>
+                    <span className="mono" style={{ fontSize: 10 }}>{wd.completionPct}%</span>
+                    <div className="dp-pill-bar">
+                      <div style={{ width: `${wd.completionPct}%` }} />
+                    </div>
+                  </button>
                 );
               })}
             </div>
           </div>
+
+          {/* Progress % + Adaptive Day N+1 Forecast */}
+          <div className="dp-adapt-grid">
+            <div className="panel dp-progress-card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                <div>
+                  <span className="detail-label" style={{ marginBottom: 4 }}>Today&apos;s Completion</span>
+                  <div className="mono" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1 }}>
+                    {currentPlan.completionPct}%
+                  </div>
+                  <div className="mono" style={{ fontSize: 12, color: "var(--ink-muted)", marginTop: 6 }}>
+                    {currentPlan.completedItems}/{currentPlan.totalItems} items · {formatHrs(currentPlan.completedHrs)} / {formatHrs(currentPlan.plannedHrs)}
+                  </div>
+                </div>
+                <span className={`badge ${currentPlan.mode === "recovery" ? "badge-must" : currentPlan.mode === "adapted" ? "badge-should" : currentPlan.mode === "on-track" ? "badge-done" : "badge-core"}`}>
+                  {currentPlan.mode === "on-track" ? "ON TRACK" : currentPlan.mode === "adapted" ? "ADAPTED" : currentPlan.mode === "recovery" ? "RECOVERY" : "BASE PACK"}
+                </span>
+              </div>
+              <div className="bar-track" style={{ marginTop: 14, height: 10 }}>
+                <div
+                  className={`bar-fill ${currentPlan.completionPct >= 85 ? "forest" : currentPlan.completionPct >= 50 ? "ochre" : currentPlan.completionPct > 0 ? "crimson" : ""}`}
+                  style={{ width: `${currentPlan.completionPct}%` }}
+                />
+              </div>
+              <p style={{ margin: "10px 0 0", fontSize: 12.5, color: "var(--ink-muted)", lineHeight: 1.45 }}>
+                {currentPlan.reason}
+              </p>
+            </div>
+
+            <div className="panel dp-next-card">
+              {nextPlan ? (
+                <>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                    <div>
+                      <span className="detail-label" style={{ marginBottom: 4 }}>Next Up · Adaptive Preview</span>
+                      <h4 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>
+                        Day {nextPlan.day} —{" "}
+                        <span className="serif-italic" style={{ color: nextPlan.mode === "recovery" ? "var(--crimson)" : nextPlan.mode === "adapted" ? "var(--ochre)" : "var(--forest)" }}>
+                          {nextPlan.mode === "recovery"
+                            ? "Recovery Pack"
+                            : nextPlan.mode === "adapted"
+                              ? `Adapted (+${nextPlan.carryOverCount} carried)`
+                              : nextPlan.mode === "on-track"
+                                ? "Full Optimal Pack"
+                                : "Standard Plan"}
+                        </span>
+                      </h4>
+                      <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--ink-muted)", lineHeight: 1.45 }}>
+                        {nextPlan.reason}
+                      </p>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 16 }}>
+                    <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>
+                      {nextPlan.totalItems} items · {formatHrs(nextPlan.plannedHrs)}
+                      {nextPlan.revisitCount > 0 ? ` · ${nextPlan.revisitCount} revisit` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-ink"
+                      onClick={() => { setSelectedDay(nextPlan.day); setExpandedUid(null); }}
+                    >
+                      Continue to Day {nextPlan.day} <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <span className="detail-label">Final Day</span>
+                  <h4 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>You reached the end of the curriculum pack.</h4>
+                  <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--ink-muted)" }}>
+                    Switch to All 22 Tracks or Pipeline to polish weak areas and close offers.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Parallel Learning Lanes */}
+          <div className="dp-lanes">
+            {lanesOrdered.map((lane) => {
+              const items = currentPlan.items.filter((i) => i.lane === lane);
+              if (items.length === 0) return null;
+              const meta = LANE_META[lane];
+              const Icon = meta.icon;
+              const laneHrs = items.reduce((s, i) => s + i.estHrs, 0);
+              const laneDone = items.filter((i) => i.status === "Completed").length;
+
+              return (
+                <section key={lane} className="dp-lane">
+                  <div className="dp-lane-head" style={{ borderTopColor: meta.accent }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Icon size={16} style={{ color: meta.accent }} />
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: 14, fontWeight: 900, textTransform: "uppercase", letterSpacing: ".04em" }}>
+                          {meta.label}
+                        </h4>
+                        <span style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>{meta.desc}</span>
+                      </div>
+                    </div>
+                    <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--ink-muted)" }}>
+                      {laneDone}/{items.length} · {formatHrs(laneHrs)}
+                    </span>
+                  </div>
+
+                  <div className="dp-lane-items">
+                    {items.map((item) => {
+                      const isDone = item.status === "Completed";
+                      const isOpen = expandedUid === item.uid;
+                      return (
+                        <article key={item.uid} className={`dp-card${isDone ? " done" : ""}${item.isCarryOver ? " carry" : ""}${item.isRevisit ? " revisit" : ""}`}>
+                          <div className="dp-card-top">
+                            <button
+                              type="button"
+                              className={`dp-check${isDone ? " checked" : ""}`}
+                              aria-label={isDone ? "Mark not started" : "Mark completed"}
+                              onClick={() => updatePackItem(item, { status: isDone ? "Not Started" : "Completed" })}
+                            >
+                              {isDone && <Check size={13} strokeWidth={3} />}
+                            </button>
+
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 4 }}>
+                                <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: "var(--ink-muted)", textTransform: "uppercase" }}>
+                                  {item.sheetLabel}
+                                </span>
+                                <span className="mono" style={{ fontSize: 10.5, color: "var(--ink-muted)" }}>· {formatHrs(item.estHrs)}</span>
+                                {item.isCarryOver && <span className="badge badge-should">Carry-over D{item.originDay}</span>}
+                                {item.isRevisit && <span className="badge badge-must">Revisit ≤2</span>}
+                                {item.lane === "dsa" && (
+                                  <span className={`badge ${item.difficulty === "Hard" ? "badge-must" : item.difficulty === "Medium" ? "badge-should" : "badge-done"}`}>
+                                    {item.difficulty}
+                                  </span>
+                                )}
+                                {item.lane === "concept" && (
+                                  <span className={`badge ${item.priority === "Must" ? "badge-must" : item.priority === "Should" ? "badge-should" : "badge-plus"}`}>
+                                    {item.priority}
+                                  </span>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                className="dp-card-title"
+                                onClick={() => setExpandedUid(isOpen ? null : item.uid)}
+                                style={{ textDecoration: isDone ? "line-through" : "none" }}
+                              >
+                                {item.title}
+                              </button>
+                              <div style={{ fontSize: 11.5, color: "var(--ink-muted)", marginTop: 2 }}>{item.subtitle}</div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setExpandedUid(isOpen ? null : item.uid)}
+                              aria-label="Toggle study details"
+                              style={{ border: 0, background: "none", cursor: "pointer", padding: 4, color: "var(--ink-muted)" }}
+                            >
+                              {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                            </button>
+                          </div>
+
+                          {/* Quick inline actions row */}
+                          <div className="dp-card-actions">
+                            <select
+                              className={`status-select ${statusCls(item.status)}`}
+                              value={item.status}
+                              onChange={(e) => updatePackItem(item, { status: e.target.value as ItemStatus })}
+                            >
+                              <option value="Not Started">Not Started</option>
+                              <option value="In Progress">In Progress</option>
+                              <option value="Completed">Completed</option>
+                            </select>
+
+                            {item.source === "skill" && (
+                              <div className="dp-conf-row" title="Rate confidence 1-5 (≤2 auto-schedules revision)">
+                                <span className="mono" style={{ fontSize: 10, color: "var(--ink-muted)", marginRight: 2 }}>Conf:</span>
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                  <button
+                                    key={n}
+                                    type="button"
+                                    className={`dp-conf-btn${item.confidence === n ? (n <= 2 ? " low" : " active") : ""}`}
+                                    onClick={() => updatePackItem(item, { confidence: item.confidence === n ? null : n })}
+                                  >
+                                    {n}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Expandable Study Card */}
+                          {isOpen && (
+                            <div className="dp-card-detail">
+                              {item.subtopics && (
+                                <div style={{ marginBottom: 10 }}>
+                                  <div className="detail-label">What to Study</div>
+                                  <p className="detail-pre">{item.subtopics}</p>
+                                </div>
+                              )}
+                              {item.approach && (
+                                <div style={{ marginBottom: 10 }}>
+                                  <div className="detail-label">Approach / Pattern</div>
+                                  <p className="detail-pre">{item.approach}</p>
+                                </div>
+                              )}
+                              {item.interviewQuestions && (
+                                <div style={{ marginBottom: 10 }}>
+                                  <div className="detail-label">Interview Questions</div>
+                                  <p className="detail-pre">{item.interviewQuestions}</p>
+                                </div>
+                              )}
+                              {item.practiceTasks && (
+                                <div style={{ marginBottom: 10 }}>
+                                  <div className="detail-label">Practice / Key Entities</div>
+                                  <p className="detail-pre">{item.practiceTasks}</p>
+                                </div>
+                              )}
+                              <div>
+                                <div className="detail-label">Your Study Notes (auto-saved)</div>
+                                <textarea
+                                  rows={2}
+                                  className="textarea-ed"
+                                  value={item.notes}
+                                  placeholder="Summarize key points, solution link, or doubts..."
+                                  onChange={(e) => updatePackItem(item, { notes: e.target.value })}
+                                />
+                              </div>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+                                {item.sheetKey && (
+                                  <button
+                                    type="button"
+                                    className="btn-outline"
+                                    style={{ padding: "5px 10px", fontSize: 11 }}
+                                    onClick={() => {
+                                      onSelectSkill(item.sheetKey!);
+                                      setMode("library");
+                                    }}
+                                  >
+                                    Open full sheet <ArrowRight size={12} />
+                                  </button>
+                                )}
+                                <a
+                                  href="https://recall-sunil4224.vercel.app/"
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="btn-outline"
+                                  style={{ padding: "5px 10px", fontSize: 11 }}
+                                >
+                                  Recall Notes <ExternalLink size={12} />
+                                </a>
+                              </div>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* ====================================================================
+          MODE 2: CLASSIC ALL 22 TRACKS LIBRARY
+          ==================================================================== */}
+      {mode === "library" && (
+        <div className="skills-layout">
+          <aside className="skill-rail" aria-label="Skill tracks">
+            {state.skills.map((sk) => {
+              const st = getSkillStats(sk);
+              return (
+                <button
+                  key={sk.key}
+                  type="button"
+                  className="skill-rail-item"
+                  data-active={sk.key === skill.key}
+                  onClick={() => {
+                    onSelectSkill(sk.key);
+                    setExpandedId(null);
+                    setWeekFilter("All");
+                  }}
+                >
+                  <span className="rail-idx">{String(sk.index).padStart(2, "0")}</span>
+                  <span style={{ fontWeight: sk.key === skill.key ? 700 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {sk.name.split(" (")[0]}
+                  </span>
+                  <span className="rail-count">{st.coreDone}/{st.coreTotal}</span>
+                </button>
+              );
+            })}
+          </aside>
+
+          <div style={{ minWidth: 0 }}>
+            <div className="panel" style={{ marginBottom: 16 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                <div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 6 }}>
+                    <span className={`badge ${skill.priority === "Must" ? "badge-must" : skill.priority === "Should" ? "badge-should" : "badge-plus"}`}>
+                      {skill.priority}
+                    </span>
+                    <span className="badge badge-stretch">{skill.kind === "practice" ? "Practice Set" : "Concept Sheet"}</span>
+                    <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>{skill.weeks}</span>
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: 22, fontWeight: 900, letterSpacing: "-.02em" }}>{skill.shortTitle}</h3>
+                </div>
+                <div style={{ minWidth: 160 }}>
+                  <div className="mono" style={{ fontSize: 12, textAlign: "right", marginBottom: 5 }}>
+                    <strong>{stats.coreDone}</strong>/{stats.coreTotal} core · <strong>{Math.round(stats.corePct * 100)}%</strong>
+                  </div>
+                  <div className="bar-track">
+                    <div className={`bar-fill ${stats.corePct === 1 ? "forest" : "crimson"}`} style={{ width: `${Math.round(stats.corePct * 100)}%` }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="filter-bar">
+              <div style={{ position: "relative", flex: "1 1 220px" }}>
+                <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--ink-muted)" }} />
+                <input
+                  type="text"
+                  className="input-ed"
+                  style={{ width: "100%", paddingLeft: 30 }}
+                  placeholder={`Filter ${skill.items.length} items...`}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              <select className="select-ed" value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}>
+                <option value="All">All Tiers</option>
+                <option value="Core">Core</option>
+                <option value="Stretch">Stretch</option>
+                <option value="Awareness">Awareness</option>
+              </select>
+              <select className="select-ed" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="All">All Status</option>
+                <option value="Not Started">Not Started</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+              <select className="select-ed" value={weekFilter} onChange={(e) => setWeekFilter(e.target.value)}>
+                <option value="All">All Weeks</option>
+                {weeksAvailable.map((w) => <option key={w} value={String(w)}>Week {w}</option>)}
+              </select>
+              <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>{filtered.length} shown</span>
+            </div>
+
+            <div className="table-wrap">
+              <div style={{ minWidth: 820 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "34px 38px minmax(200px, 1fr) 130px 92px 46px 128px 72px",
+                    alignItems: "center",
+                    background: "var(--ink)",
+                    color: "var(--ink-text)",
+                    fontFamily: "var(--font-code)",
+                    fontSize: 10,
+                    fontWeight: 600,
+                    letterSpacing: ".1em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  <div style={{ padding: "11px 0" }} />
+                  <div style={{ padding: "11px 6px" }}>#</div>
+                  <div style={{ padding: "11px 8px" }}>{skill.kind === "practice" ? "Question / Program" : "Topic / Module"}</div>
+                  <div style={{ padding: "11px 8px" }}>{skill.kind === "practice" ? "Category / Diff" : "Priority / Hrs"}</div>
+                  <div style={{ padding: "11px 6px" }}>Tier</div>
+                  <div style={{ padding: "11px 6px" }}>Wk</div>
+                  <div style={{ padding: "11px 6px" }}>Status</div>
+                  <div style={{ padding: "11px 6px" }}>Conf.</div>
+                </div>
+                {filtered.map((item) => {
+                  const isOpen = expandedId === item.id;
+                  return (
+                    <div key={item.id} style={{ background: isOpen ? "#faf7f0" : undefined }}>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "34px 38px minmax(200px, 1fr) 130px 92px 46px 128px 72px",
+                          alignItems: "center",
+                          borderBottom: "1px solid var(--paper-border)",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          aria-label="Toggle details"
+                          onClick={() => setExpandedId(isOpen ? null : item.id)}
+                          style={{ border: 0, background: "none", cursor: "pointer", padding: "12px 0", display: "grid", placeItems: "center" }}
+                        >
+                          {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                        </button>
+                        <div className="mono" style={{ fontSize: 11, color: "var(--ink-muted)", padding: "10px 6px" }}>{item.num}</div>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedId(isOpen ? null : item.id)}
+                          style={{ border: 0, background: "none", cursor: "pointer", textAlign: "left", padding: "10px 8px" }}
+                        >
+                          <div style={{ fontWeight: 700, fontSize: 13 }}>{item.title}</div>
+                          {item.notes && <div className="mono" style={{ fontSize: 10.5, color: "var(--ochre)", marginTop: 2 }}>Has notes</div>}
+                        </button>
+                        <div style={{ padding: "10px 8px", fontSize: 11.5 }}>
+                          {skill.kind === "practice" ? (
+                            <>
+                              <div style={{ fontWeight: 600 }}>{item.category}</div>
+                              <span className={`badge ${item.difficulty === "Hard" ? "badge-must" : item.difficulty === "Medium" ? "badge-should" : "badge-done"}`} style={{ marginTop: 2 }}>
+                                {item.difficulty || "—"}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="mono" style={{ fontSize: 11.5 }}>
+                              {item.priority} · {item.estHrs}h
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ padding: "10px 6px" }}>
+                          <span className={`badge ${tierCls(item.tier)}`}>{item.tier}</span>
+                        </div>
+                        <div className="mono" style={{ padding: "10px 6px", fontSize: 11.5 }}>
+                          {item.targetWeek ? `W${item.targetWeek}` : "—"}
+                        </div>
+                        <div style={{ padding: "8px 6px" }}>
+                          <select
+                            className={`status-select ${statusCls(item.status)}`}
+                            style={{ width: "100%" }}
+                            value={item.status}
+                            onChange={(e) => onUpdateItem(skill.key, item.id, { status: e.target.value as ItemStatus })}
+                          >
+                            <option value="Not Started">Not Started</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                          </select>
+                        </div>
+                        <div style={{ padding: "8px 6px" }}>
+                          <select
+                            className="status-select"
+                            style={{
+                              width: "100%",
+                              background: item.confidence && item.confidence <= 2 ? "var(--crimson-bg)" : undefined,
+                              color: item.confidence && item.confidence <= 2 ? "var(--crimson)" : undefined,
+                            }}
+                            value={item.confidence ?? ""}
+                            onChange={(e) => onUpdateItem(skill.key, item.id, { confidence: e.target.value ? Number(e.target.value) : null })}
+                          >
+                            <option value="">—</option>
+                            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}/5</option>)}
+                          </select>
+                        </div>
+                      </div>
+
+                      {isOpen && (
+                        <div className="expand-row-detail">
+                          {skill.kind === "practice" ? (
+                            <div className="detail-cols" style={{ gridTemplateColumns: "1fr" }}>
+                              <div>
+                                <div className="detail-label">Concept / Approach</div>
+                                <p className="detail-pre">{item.approach || "No approach note recorded."}</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="detail-cols">
+                              <div>
+                                <div className="detail-label">Detailed Subtopics</div>
+                                <p className="detail-pre">{item.subtopics || "—"}</p>
+                              </div>
+                              <div>
+                                <div className="detail-label">Frequently Asked Interview Qs</div>
+                                <p className="detail-pre">{item.interviewQuestions || "—"}</p>
+                              </div>
+                              <div>
+                                <div className="detail-label">Practice Programs / Tasks</div>
+                                <p className="detail-pre">{item.practiceTasks || "—"}</p>
+                              </div>
+                            </div>
+                          )}
+                          <div>
+                            <div className="detail-label">Personal Notes (auto-saved)</div>
+                            <textarea
+                              rows={2}
+                              className="textarea-ed"
+                              value={item.notes}
+                              placeholder="Write key takeaways, links to your solution, or weak spots to revise..."
+                              onChange={(e) => onUpdateItem(skill.key, item.id, { notes: e.target.value })}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

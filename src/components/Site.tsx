@@ -456,6 +456,8 @@ export function Site() {
               selectedSkillKey={selectedSkillKey}
               onSelectSkill={setSelectedSkillKey}
               onUpdateItem={updateSkillItem}
+              onUpdateLld={updateLld}
+              onUpdateProject={updateProject}
             />
           )}
           {activeTab === "practice" && (
