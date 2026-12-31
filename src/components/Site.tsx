@@ -309,6 +309,16 @@ export function Site() {
                 {id === "home" ? "Home" : id === "skills" ? "Skills" : "Plan"}
               </button>
             ))}
+            <a
+              className="mnav-ext"
+              href="https://speakreel.netlify.app/"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open SpeakReel"
+            >
+              <span className="mnav-ext-full">SpeakReel ↗</span>
+              <span className="mnav-ext-short">Reel ↗</span>
+            </a>
           </nav>
         </header>
 
@@ -405,6 +415,16 @@ export function Site() {
               {item.label}
             </button>
           ))}
+          <span className="demos-sep" aria-hidden="true" />
+          <a
+            className="demos-ext"
+            href="https://speakreel.netlify.app/"
+            target="_blank"
+            rel="noreferrer"
+            style={{ "--chip": "#f97316" } as React.CSSProperties}
+          >
+            SpeakReel ↗
+          </a>
         </div>
       </nav>
 

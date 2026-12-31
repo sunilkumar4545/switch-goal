@@ -158,6 +158,18 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .demos button:hover::before { transform: scale(1.18); }
 .demos button[aria-pressed="true"] { background: #fff; color: #111; }
 .demos button[aria-pressed="true"]::before { box-shadow: 0 0 0 1px rgba(0, 0, 0, .2); }
+.demos-sep { flex: none; width: 1px; height: 18px; background: rgba(255, 255, 255, 0.14); align-self: center; margin: 0 2px; }
+.demos-ext {
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 12px; border-radius: 999px;
+  background: transparent; color: #f2f0eb; font: inherit;
+  white-space: nowrap; transition: background .22s var(--ease-fast), color .22s var(--ease-fast);
+}
+.demos-ext::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--chip, #f97316); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25);
+}
+.demos-ext:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 
 /* Bottom-right subtle circular controls (matching screenshot pause & expand) */
 .hero-controls {
@@ -686,6 +698,23 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 .mnav-tabs button[aria-pressed="true"] {
   background: #f2f0eb; color: #0a0b0d;
+}
+.mnav-ext {
+  display: inline-flex; align-items: center;
+  padding: 6px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: #d8dbe2;
+  white-space: nowrap; border-left: 1px solid #2b2f38;
+  transition: background-color .18s ease, color .18s ease;
+}
+.mnav-ext:hover { background: #22262e; color: #fff; }
+.mnav-ext-short { display: none; }
+@media (max-width: 440px) {
+  .mnav { padding: 0 10px; gap: 6px; }
+  .mnav-mark { font-size: 13.5px; gap: 6px; }
+  .mnav-tabs button { padding: 5px 8px; font-size: 11px; }
+  .mnav-ext { padding: 5px 8px; font-size: 10.5px; }
+  .mnav-ext-full { display: none; }
+  .mnav-ext-short { display: inline; }
 }
 .mnav-hero {
   position: relative;
