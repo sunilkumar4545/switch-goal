@@ -422,7 +422,7 @@ export function buildAdaptiveDailyPlan(
       }
 
       // Slot 3: Hands-on Practice (Java / SQL / LLD / Flagship Project)
-      while (pi < pQ.length && hrs + pQ[pi].estHrs <= dailyHours + 0.25) {
+      while (pi < pQ.length && hrs + pQ[pi].estHrs <= dailyHours + 0.5) {
         bucket.push(pQ[pi]);
         hrs += pQ[pi].estHrs;
         pi++;
@@ -430,21 +430,21 @@ export function buildAdaptiveDailyPlan(
 
       // Slot 4: Career / STAR / Interview Action (sprinkle 1-2 per day on W15/W16, or 1 on day 1 of week)
       if (ki < kQ.length && (dayInWeek === 1 || w >= 15 || ci >= cQ.length)) {
-        while (ki < kQ.length && (hrs + kQ[ki].estHrs <= dailyHours + 0.4 || bucket.length === 0)) {
+        while (ki < kQ.length && (hrs + kQ[ki].estHrs <= dailyHours + 0.5 || bucket.length === 0)) {
           bucket.push(kQ[ki]);
           hrs += kQ[ki].estHrs;
           ki++;
-          if (w < 15) break; // on normal weeks attach 1 weekly action; on W15-16 fill generously
+          if (w < 15) break;
         }
       }
 
-      // Top up remaining room with more DSA / Concept / Practice
-      while (di < dQ.length && hrs + dQ[di].estHrs <= dailyHours + 0.2) {
+      // Top up remaining room so days feel balanced (~2.75h-3.4h) without tiny leftover days
+      while (di < dQ.length && hrs + dQ[di].estHrs <= dailyHours + 0.4) {
         bucket.push(dQ[di]);
         hrs += dQ[di].estHrs;
         di++;
       }
-      if (hrs < dailyHours - 0.5 && ci < cQ.length && hrs + cQ[ci].estHrs <= dailyHours + 0.35) {
+      if (hrs < dailyHours - 0.3 && ci < cQ.length && hrs + cQ[ci].estHrs <= dailyHours + 0.55) {
         bucket.push(cQ[ci]);
         hrs += cQ[ci].estHrs;
         ci++;
@@ -456,8 +456,23 @@ export function buildAdaptiveDailyPlan(
         else if (ci < cQ.length) { bucket.push(cQ[ci]); ci++; }
       }
 
-      baseDays.push({ week: w, dayInWeek, items: bucket });
-      dayInWeek++;
+      // Merge a tiny trailing remainder (<1h) back into previous day of the same week
+      const bucketHrs = bucket.reduce((s, it) => s + it.estHrs, 0);
+      const prev = baseDays[baseDays.length - 1];
+      if (
+        prev &&
+        prev.week === w &&
+        ci >= cQ.length &&
+        pi >= pQ.length &&
+        di >= dQ.length &&
+        ki >= kQ.length &&
+        bucketHrs < 1.0
+      ) {
+        prev.items.push(...bucket);
+      } else {
+        baseDays.push({ week: w, dayInWeek, items: bucket });
+        dayInWeek++;
+      }
     }
   }
 

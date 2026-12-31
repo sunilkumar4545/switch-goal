@@ -288,7 +288,10 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
 
               {/* Built-in Study Timer */}
               <div className="dp-ctrl-group">
-                <span className="dp-ctrl-label">Focus Timer</span>
+                <span className="dp-ctrl-label">
+                  {timerRunning && <span className="timer-live-dot" aria-hidden="true" />}
+                  {timerRunning ? "Deep Focus Live" : "Focus Timer"}
+                </span>
                 <div className="dp-timer">
                   <span className="mono dp-timer-clock">{formatClock(timerSecs)}</span>
                   <button
@@ -332,7 +335,10 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
           <div className="dp-week-strip">
             <div className="dp-week-strip-head">
               <span className="mono" style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
-                Week {currentPlan.week} Schedule ({weekDays.length} days)
+                Week {currentPlan.week} Schedule ({weekDays.length} days) ·{" "}
+                <span style={{ color: "var(--forest)" }}>
+                  {weekDays.filter((d) => d.completionPct >= 85).length}/{weekDays.length} cleared
+                </span>
               </span>
               <div style={{ display: "flex", gap: 6 }}>
                 <button

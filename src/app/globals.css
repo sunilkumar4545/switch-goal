@@ -58,7 +58,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
 html, body { margin: 0; overflow-x: clip; }
 body {
   background: #111; color: #fff;
@@ -228,13 +228,14 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   --paper-border: #d6cfc0;
   --ink: #0f0f0f;
   --ink-soft: #161616;
-  --ink-muted: #575248;
+  --ink-muted: #524d43;
   --ink-border: #262626;
   --ink-text: #f5f2ea;
-  --ink-dim: #9a958b;
+  --ink-dim: #9c968b;
   background: var(--paper);
   color: var(--ink);
   min-height: 100vh;
+  scroll-margin-top: 0;
 }
 
 .dark-band {
@@ -245,7 +246,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 .dark-band-inner {
   max-width: 1400px; margin: 0 auto;
-  padding: clamp(56px, 6vw, 84px) clamp(16px, 3vw, 40px) clamp(36px, 4vw, 52px);
+  padding: clamp(98px, 8.5vw, 118px) clamp(16px, 3vw, 40px) clamp(36px, 4vw, 52px);
 }
 .dark-top-grid {
   display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -327,11 +328,35 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .ws-main {
   max-width: 1400px; margin: 0 auto;
-  padding: clamp(28px, 4vw, 48px) clamp(16px, 3vw, 40px) 80px;
+  padding: 28px clamp(16px, 3vw, 40px) 84px;
+  scroll-margin-top: 96px;
 }
 .ws-toolbar {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-  margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--paper-border);
+  margin-bottom: 26px; padding: 14px 18px;
+  background: var(--sheet); border: 1px solid var(--paper-border);
+  box-shadow: var(--shadow-paper);
+}
+.save-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--forest); margin-right: 7px; vertical-align: middle;
+}
+.timer-live-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--crimson); margin-right: 6px;
+  animation: sgPulse 1.4s ease-in-out infinite;
+}
+@keyframes sgPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* Push floating navbar clearance on medium/mobile when workspace sits at top of viewport */
+@media (max-width: 1180px) {
+  .dark-band-inner { padding-top: 138px; }
+}
+@media (max-width: 700px) {
+  .dark-band-inner { padding-top: 124px; }
 }
 
 .btn-ink {

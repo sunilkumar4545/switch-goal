@@ -2,6 +2,7 @@ import rawData from "@/data/tracker-data.json";
 import type { TrackerState } from "@/data/types";
 
 export const STORAGE_KEY = "switch-goal-state-v1";
+export const LAST_SAVED_KEY = "switch-goal-last-saved";
 
 /** Returns a fresh deep clone of the Excel baseline dataset. */
 export function getBaselineState(): TrackerState {
@@ -10,7 +11,11 @@ export function getBaselineState(): TrackerState {
 
 /**
  * Storage adapter — currently backed by localStorage.
- * When adding a backend later, swap these load/save helpers for fetch() calls.
+ *
+ * Cross-device sync note:
+ * To persist checkboxes across laptop + phone automatically after deploying free:
+ * swap `loadTrackerState` / `saveTrackerState` below for Supabase Free Postgres
+ * (or a Netlify/Vercel API route backed by Neon Free Postgres).
  */
 export function loadTrackerState(): TrackerState {
   if (typeof window === "undefined") return getBaselineState();
@@ -19,10 +24,17 @@ export function loadTrackerState(): TrackerState {
     if (!raw) return getBaselineState();
     const parsed = JSON.parse(raw) as Partial<TrackerState>;
     const base = getBaselineState();
+    // Preserve saved progress while ensuring newly added baseline resources (e.g. Recall4224) appear
+    const savedResources = Array.isArray(parsed.resources) ? parsed.resources : base.resources;
+    const mergedResources = [...savedResources];
+    for (const br of base.resources) {
+      if (!mergedResources.some((r) => r.id === br.id)) mergedResources.push(br);
+    }
     return {
       ...base,
       ...parsed,
       settings: { ...base.settings, ...(parsed.settings ?? {}) },
+      resources: mergedResources,
       offerCompare: parsed.offerCompare ?? base.offerCompare,
     };
   } catch {
@@ -30,18 +42,31 @@ export function loadTrackerState(): TrackerState {
   }
 }
 
-export function saveTrackerState(state: TrackerState): void {
-  if (typeof window === "undefined") return;
+export function saveTrackerState(state: TrackerState): string | null {
+  if (typeof window === "undefined") return null;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const stamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    window.localStorage.setItem(LAST_SAVED_KEY, stamp);
+    return stamp;
   } catch {
-    // ignore quota errors gracefully
+    return null;
+  }
+}
+
+export function loadLastSaved(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(LAST_SAVED_KEY);
+  } catch {
+    return null;
   }
 }
 
 export function resetTrackerState(): TrackerState {
   if (typeof window !== "undefined") {
     window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(LAST_SAVED_KEY);
   }
   return getBaselineState();
 }
@@ -55,4 +80,21 @@ export function exportStateAsJson(state: TrackerState): void {
   a.download = `switch-goal-backup-${stamp}.json`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export async function importStateFromFile(file: File): Promise<TrackerState> {
+  const text = await file.text();
+  const parsed = JSON.parse(text) as Partial<TrackerState>;
+  if (!parsed || !Array.isArray(parsed.skills) || !Array.isArray(parsed.weeks)) {
+    throw new Error("Invalid Switch Goal backup JSON file.");
+  }
+  const base = getBaselineState();
+  const next: TrackerState = {
+    ...base,
+    ...parsed,
+    settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    offerCompare: parsed.offerCompare ?? base.offerCompare,
+  };
+  saveTrackerState(next);
+  return next;
 }

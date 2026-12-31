@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownRight, Download, ExternalLink, Pause, Play, RotateCcw, Search } from "lucide-react";
+import { ArrowDownRight, Download, ExternalLink, Pause, Play, RotateCcw, Search, Upload } from "lucide-react";
 import { SITE, type Site as SiteData } from "@/data/site";
 import { FONTS } from "@/data/fonts";
 import type {
@@ -23,6 +23,8 @@ import type {
 import {
   exportStateAsJson,
   getBaselineState,
+  importStateFromFile,
+  loadLastSaved,
   loadTrackerState,
   resetTrackerState,
   saveTrackerState,
@@ -56,15 +58,18 @@ export function Site() {
   const [selectedSkillKey, setSelectedSkillKey] = useState<string>("1_Java_Core");
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const wsMainRef = useRef<HTMLDivElement>(null);
   const navRowRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2800);
   };
 
   const handleExport = () => {
@@ -72,15 +77,34 @@ export function Site() {
     showToast("Backup downloaded as JSON");
   };
 
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const next = await importStateFromFile(file);
+      setState(next);
+      setLastSaved(loadLastSaved());
+      showToast("Backup restored — all ticks & notes loaded");
+    } catch {
+      showToast("Could not read file — pick a valid Switch Goal JSON backup");
+    }
+  };
+
   useEffect(() => {
     const loaded = loadTrackerState();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState(loaded);
+    setLastSaved(loadLastSaved());
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) saveTrackerState(state);
+    if (hydrated) {
+      const stamp = saveTrackerState(state);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (stamp) setLastSaved(stamp);
+    }
   }, [state, hydrated]);
 
   // Keep active pill scrolled into view on narrow screens
@@ -107,7 +131,8 @@ export function Site() {
   const scrollToWorkspace = (tab?: ActiveTab, skillKey?: string) => {
     if (tab) setActiveTab(tab);
     if (skillKey) setSelectedSkillKey(skillKey);
-    workspaceRef.current?.scrollIntoView({ behavior: "smooth" });
+    const target = tab && tab !== "overview" ? wsMainRef.current : workspaceRef.current;
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleHeroLink = (href: string) => {
@@ -416,10 +441,12 @@ export function Site() {
           </div>
         </section>
 
-        <div className="ws-main">
+        <div ref={wsMainRef} className="ws-main">
           <div className="ws-toolbar">
             <span className="mono" style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-              ACTIVE VIEW: <strong style={{ color: "var(--ink)", textTransform: "uppercase" }}>{activeTab}</strong> · Auto-saved locally
+              <span className="save-dot" aria-hidden="true" />
+              ACTIVE: <strong style={{ color: "var(--ink)", textTransform: "uppercase" }}>{activeTab}</strong> ·{" "}
+              {lastSaved ? `Saved ${lastSaved} (this browser)` : "Auto-saves in this browser"}
             </span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <a
@@ -433,8 +460,18 @@ export function Site() {
               <button type="button" className="btn-outline" onClick={handleExport}>
                 <Download size={13} /> Export JSON
               </button>
+              <button type="button" className="btn-outline" onClick={() => fileInputRef.current?.click()}>
+                <Upload size={13} /> Import JSON
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={handleImport}
+              />
               <button type="button" className="btn-outline" onClick={handleReset}>
-                <RotateCcw size={13} /> Reset Baseline
+                <RotateCcw size={13} /> Reset
               </button>
             </div>
           </div>
