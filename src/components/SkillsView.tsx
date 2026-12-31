@@ -11,6 +11,7 @@ import {
   Code2,
   ExternalLink,
   Layers,
+  Maximize2,
   Pause,
   Play,
   RotateCcw,
@@ -24,6 +25,7 @@ import type { ActiveTab, ItemStatus, LldProblem, ProjectTask, SkillItem, StarSto
 import { getSkillStats } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
 import { MasterSheetView } from "@/components/MasterSheetView";
+import { FlipClockModal } from "@/components/FlipClock";
 
 interface Props {
   state: TrackerState;
@@ -64,6 +66,7 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
   const [timerPreset, setTimerPreset] = useState<number>(45);
   const [timerSecs, setTimerSecs] = useState<number>(45 * 60);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
+  const [flipOpen, setFlipOpen] = useState<boolean>(false);
 
   // Library browser state
   const [query, setQuery] = useState("");
@@ -338,6 +341,15 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
                     <option value={90}>90m</option>
                     <option value={180}>3h</option>
                   </select>
+                  <button
+                    type="button"
+                    className="dp-chip"
+                    onClick={() => setFlipOpen(true)}
+                    title="Open full-screen Flip Clock"
+                    aria-label="Open full-screen Flip Clock"
+                  >
+                    <Maximize2 size={12} />
+                  </button>
                 </div>
               </div>
             </div>
@@ -1043,6 +1055,20 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
           </div>
         </div>
       )}
+      <FlipClockModal
+        open={flipOpen}
+        onClose={() => setFlipOpen(false)}
+        timerSecs={timerSecs}
+        timerRunning={timerRunning}
+        onToggleRun={() => setTimerRunning((v) => !v)}
+        onReset={() => { setTimerRunning(false); setTimerSecs(timerPreset * 60); }}
+        onApplyTime={(secs) => {
+          setTimerRunning(false);
+          setTimerPreset(Math.max(1, Math.round(secs / 60)));
+          setTimerSecs(secs);
+        }}
+        label={currentPlan ? `DAY ${String(currentPlan.day).padStart(2, "0")} · ${currentPlan.weekTheme}` : "FOCUS TIMER"}
+      />
     </div>
   );
 }

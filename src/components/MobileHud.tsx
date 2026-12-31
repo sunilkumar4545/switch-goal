@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  Maximize2,
   Pause,
   Play,
   RotateCcw,
@@ -26,6 +27,7 @@ import type {
 import { computeOverviewMetrics, formatShortDate } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
 import { exportStateAsJson } from "@/lib/store";
+import { FlipClockModal } from "@/components/FlipClock";
 
 interface Props {
   state: TrackerState;
@@ -84,6 +86,7 @@ export function MobileHud({
   const [timerPreset, setTimerPreset] = useState<number>(45);
   const [timerSecs, setTimerSecs] = useState<number>(45 * 60);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
+  const [flipOpen, setFlipOpen] = useState<boolean>(false);
   const dayStripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -349,6 +352,15 @@ export function MobileHud({
                   }}
                 >
                   {timerPreset}m
+                </button>
+                <button
+                  type="button"
+                  className="mh-tiny-btn"
+                  onClick={() => setFlipOpen(true)}
+                  aria-label="Open full-screen Flip Clock"
+                  title="Open Flip Clock"
+                >
+                  <Maximize2 size={11} />
                 </button>
               </div>
 
@@ -750,6 +762,20 @@ export function MobileHud({
           </div>
         </div>
       )}
+      <FlipClockModal
+        open={flipOpen}
+        onClose={() => setFlipOpen(false)}
+        timerSecs={timerSecs}
+        timerRunning={timerRunning}
+        onToggleRun={() => setTimerRunning((v) => !v)}
+        onReset={() => { setTimerRunning(false); setTimerSecs(timerPreset * 60); }}
+        onApplyTime={(secs) => {
+          setTimerRunning(false);
+          setTimerPreset(Math.max(1, Math.round(secs / 60)));
+          setTimerSecs(secs);
+        }}
+        label={currentPlan ? `DAY ${String(currentPlan.day).padStart(2, "0")} · ${currentPlan.weekTheme}` : "FOCUS TIMER"}
+      />
     </div>
   );
 }
