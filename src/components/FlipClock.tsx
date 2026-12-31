@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
+import { Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 
 type FlipTheme = "obsidian" | "yellow";
 
@@ -97,7 +97,7 @@ export function playTimerDoneChime() {
 }
 
 /** Single mechanical split-flap digit card with 3D top/bottom leaf fold. */
-function FlipDigit({ digit, size = "lg" }: { digit: string; size?: "sm" | "lg" }) {
+function FlipDigit({ digit, size = "lg" }: { digit: string; size?: "sm" | "md" | "lg" }) {
   const [pair, setPair] = useState({ curr: digit, prev: digit, rev: 0 });
 
   if (digit !== pair.curr) {
@@ -450,5 +450,232 @@ export function FlipClockModal({
         </form>
       </div>
     </div>
+  );
+}
+
+interface FlipClockInlineProps {
+  timerSecs: number;
+  timerRunning: boolean;
+  onToggleRun: () => void;
+  onReset: () => void;
+  onApplyTime: (totalSecs: number) => void;
+  onExpand: () => void;
+  compact?: boolean;
+  muted?: boolean;
+}
+
+/**
+ * Visible split-flap mechanical Flip Clock panel rendered right inside the Skills section
+ * (both desktop and mobile). Users see the flipping cards immediately, set any time,
+ * toggle the mechanical clack sound, switch Yellow/Dark, or expand to full-screen.
+ */
+export function FlipClockInline({
+  timerSecs,
+  timerRunning,
+  onToggleRun,
+  onReset,
+  onApplyTime,
+  onExpand,
+  compact = false,
+  muted = false,
+}: FlipClockInlineProps) {
+  const [soundOn, setSoundOn] = useState(true);
+  const [theme, setTheme] = useState<FlipTheme>("obsidian");
+  const [showCustom, setShowCustom] = useState(!compact);
+  const [inH, setInH] = useState("0");
+  const [inM, setInM] = useState("45");
+  const [inS, setInS] = useState("0");
+  const prevSecsRef = useRef<number>(timerSecs);
+
+  useEffect(() => {
+    try {
+      const savedSound = window.localStorage.getItem("sg-flip-sound");
+      const savedTheme = window.localStorage.getItem("sg-flip-theme");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (savedSound === "0") setSoundOn(false);
+      if (savedTheme === "yellow" || savedTheme === "obsidian") setTheme(savedTheme);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    const prev = prevSecsRef.current;
+    prevSecsRef.current = timerSecs;
+    if (!soundOn || muted) return;
+    if (timerSecs !== prev && timerRunning) {
+      if (timerSecs === 0) playTimerDoneChime();
+      else playFlipTick();
+    }
+  }, [timerSecs, timerRunning, soundOn, muted]);
+
+  const { showHours, hh, mm, ss } = splitTime(timerSecs);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    try { window.localStorage.setItem("sg-flip-sound", next ? "1" : "0"); } catch {}
+    if (next) playFlipTick();
+  };
+
+  const toggleTheme = () => {
+    const next: FlipTheme = theme === "obsidian" ? "yellow" : "obsidian";
+    setTheme(next);
+    try { window.localStorage.setItem("sg-flip-theme", next); } catch {}
+  };
+
+  const handlePreset = (secs: number) => {
+    setInH(String(Math.floor(secs / 3600)));
+    setInM(String(Math.floor((secs % 3600) / 60)));
+    setInS(String(secs % 60));
+    if (soundOn) playFlipTick();
+    onApplyTime(secs);
+  };
+
+  const handleSetCustom = (e: React.FormEvent) => {
+    e.preventDefault();
+    const h = Math.max(0, Math.min(23, Number(inH) || 0));
+    const m = Math.max(0, Math.min(59, Number(inM) || 0));
+    const s = Math.max(0, Math.min(59, Number(inS) || 0));
+    const total = h * 3600 + m * 60 + s;
+    if (total <= 0) return;
+    if (soundOn) playFlipTick();
+    onApplyTime(total);
+  };
+
+  return (
+    <section
+      className={`fci fci-theme-${theme}${compact ? " fci-compact" : ""}`}
+      aria-label="Flip Clock Study Timer"
+    >
+      <div className="fci-display">
+        <div className={`fc-board fci-board${showHours ? " has-hours" : ""}`}>
+          {showHours && (
+            <>
+              <div className="fc-pair">
+                <FlipDigit digit={hh[0]} size="md" />
+                <FlipDigit digit={hh[1]} size="md" />
+              </div>
+              <span className="fci-colon" aria-hidden="true">:</span>
+            </>
+          )}
+          <div className="fc-pair">
+            <FlipDigit digit={mm[0]} size="md" />
+            <FlipDigit digit={mm[1]} size="md" />
+          </div>
+          <span className="fci-colon" aria-hidden="true">:</span>
+          <div className="fc-pair">
+            <FlipDigit digit={ss[0]} size="md" />
+            <FlipDigit digit={ss[1]} size="md" />
+          </div>
+        </div>
+      </div>
+
+      <div className="fci-controls">
+        <div className="fci-head-row">
+          <span className="fci-title mono">
+            {timerRunning ? "FLIP CLOCK · RUNNING" : timerSecs === 0 ? "FLIP CLOCK · TIME UP" : "FLIP CLOCK"}
+          </span>
+          <div className="fci-icon-group">
+            <button
+              type="button"
+              className="fci-mini-btn"
+              onClick={toggleTheme}
+              title={theme === "obsidian" ? "Classic Yellow look" : "Obsidian Dark look"}
+              aria-label="Switch flip clock theme"
+            >
+              <span className={`fc-swatch ${theme}`} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={`fci-mini-btn${soundOn ? " on" : ""}`}
+              onClick={toggleSound}
+              title={soundOn ? "Flip sound ON" : "Flip sound OFF"}
+              aria-label={soundOn ? "Mute flip sound" : "Enable flip sound"}
+            >
+              {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
+            </button>
+            <button
+              type="button"
+              className="fci-mini-btn"
+              onClick={onExpand}
+              title="Open full-screen Flip Clock"
+              aria-label="Open full-screen Flip Clock"
+            >
+              <Maximize2 size={13} />
+            </button>
+          </div>
+        </div>
+
+        <div className="fci-action-row">
+          <button
+            type="button"
+            className={`fci-start-btn${timerRunning ? " running" : ""}`}
+            onClick={() => {
+              getAudioCtx();
+              if (soundOn) playFlipTick();
+              if (timerSecs === 0) onReset();
+              onToggleRun();
+            }}
+          >
+            {timerRunning ? <Pause size={13} /> : <Play size={13} />}
+            <span>{timerRunning ? "Pause" : timerSecs === 0 ? "Restart" : "Start"}</span>
+          </button>
+
+          <button
+            type="button"
+            className="fci-sec-btn"
+            onClick={() => {
+              if (soundOn) playFlipTick();
+              onReset();
+            }}
+          >
+            <RotateCcw size={13} />
+            <span>Reset</span>
+          </button>
+
+          {compact && (
+            <button
+              type="button"
+              className="fci-sec-btn mono"
+              onClick={() => setShowCustom((v) => !v)}
+            >
+              {showCustom ? "Hide" : "Set"}
+            </button>
+          )}
+        </div>
+
+        <div className="fci-presets">
+          {PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              className="fci-preset mono"
+              onClick={() => handlePreset(p.secs)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {showCustom && (
+          <form className="fci-custom-form" onSubmit={handleSetCustom}>
+            <label className="fci-field mono">
+              <span>H</span>
+              <input type="number" min={0} max={23} value={inH} onChange={(e) => setInH(e.target.value)} aria-label="Hours" />
+            </label>
+            <label className="fci-field mono">
+              <span>M</span>
+              <input type="number" min={0} max={59} value={inM} onChange={(e) => setInM(e.target.value)} aria-label="Minutes" />
+            </label>
+            <label className="fci-field mono">
+              <span>S</span>
+              <input type="number" min={0} max={59} value={inS} onChange={(e) => setInS(e.target.value)} aria-label="Seconds" />
+            </label>
+            <button type="submit" className="fci-set-btn">Set Time</button>
+          </form>
+        )}
+      </div>
+    </section>
   );
 }

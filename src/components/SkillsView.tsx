@@ -25,7 +25,7 @@ import type { ActiveTab, ItemStatus, LldProblem, ProjectTask, SkillItem, StarSto
 import { getSkillStats } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
 import { MasterSheetView } from "@/components/MasterSheetView";
-import { FlipClockModal } from "@/components/FlipClock";
+import { FlipClockInline, FlipClockModal } from "@/components/FlipClock";
 
 interface Props {
   state: TrackerState;
@@ -354,6 +354,21 @@ export function SkillsView({ state, selectedSkillKey, onSelectSkill, onUpdateIte
               </div>
             </div>
           </div>
+
+          {/* Visible Mechanical Split-Flap Flip Clock right inside Skills */}
+          <FlipClockInline
+            muted={flipOpen}
+            timerSecs={timerSecs}
+            timerRunning={timerRunning}
+            onToggleRun={() => setTimerRunning((v) => !v)}
+            onReset={() => { setTimerRunning(false); setTimerSecs(timerPreset * 60); }}
+            onApplyTime={(secs) => {
+              setTimerRunning(false);
+              setTimerPreset(Math.max(1, Math.round(secs / 60)));
+              setTimerSecs(secs);
+            }}
+            onExpand={() => setFlipOpen(true)}
+          />
 
           {/* Current Week Day-Map Strip */}
           <div className="dp-week-strip">

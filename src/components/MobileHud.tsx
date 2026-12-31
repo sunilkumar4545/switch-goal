@@ -27,7 +27,7 @@ import type {
 import { computeOverviewMetrics, formatShortDate } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
 import { exportStateAsJson } from "@/lib/store";
-import { FlipClockModal } from "@/components/FlipClock";
+import { FlipClockInline, FlipClockModal } from "@/components/FlipClock";
 
 interface Props {
   state: TrackerState;
@@ -372,6 +372,22 @@ export function MobileHud({
                 <BookOpen size={12} /> Syllabus
               </button>
             </div>
+
+            {/* Visible Mechanical Split-Flap Flip Clock right inside mobile Skills */}
+            <FlipClockInline
+              compact
+              muted={flipOpen}
+              timerSecs={timerSecs}
+              timerRunning={timerRunning}
+              onToggleRun={() => setTimerRunning((v) => !v)}
+              onReset={() => { setTimerRunning(false); setTimerSecs(timerPreset * 60); }}
+              onApplyTime={(secs) => {
+                setTimerRunning(false);
+                setTimerPreset(Math.max(1, Math.round(secs / 60)));
+                setTimerSecs(secs);
+              }}
+              onExpand={() => setFlipOpen(true)}
+            />
 
             {/* One-tap Lane Filter Chips */}
             <div className="mh-chip-scroll">
