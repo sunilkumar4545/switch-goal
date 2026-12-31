@@ -4,13 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
-  CalendarRange,
   Check,
   ChevronLeft,
   ChevronRight,
   Download,
   ExternalLink,
-  Layers,
   Pause,
   Play,
   RotateCcw,
@@ -37,6 +35,8 @@ import { exportStateAsJson } from "@/lib/store";
 
 interface Props {
   state: TrackerState;
+  tab?: "skills" | "plan";
+  onTabChange?: (tab: "skills" | "plan") => void;
   onUpdateItem: (skillKey: string, itemId: string, patch: Partial<SkillItem>) => void;
   onUpdateLld: (id: string, patch: Partial<LldProblem>) => void;
   onUpdateProject: (id: string, patch: Partial<ProjectTask>) => void;
@@ -62,6 +62,8 @@ function fmtClock(secs: number): string {
 
 export function MobileHud({
   state,
+  tab: controlledTab,
+  onTabChange,
   onUpdateItem,
   onUpdateLld,
   onUpdateProject,
@@ -69,7 +71,12 @@ export function MobileHud({
   onUpdateWeek,
   onUpdateScorecard,
 }: Props) {
-  const [tab, setTab] = useState<"skills" | "plan">("skills");
+  const [localTab, setLocalTab] = useState<"skills" | "plan">("skills");
+  const tab = controlledTab ?? localTab;
+  const setTab = (next: "skills" | "plan") => {
+    setLocalTab(next);
+    onTabChange?.(next);
+  };
   const [dailyHours, setDailyHours] = useState<number>(3);
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [laneFilter, setLaneFilter] = useState<"all" | StudyLane>("all");
@@ -259,83 +266,76 @@ export function MobileHud({
   const activeScorecard = activeWeekNum ? metrics.scorecardComputed.find((r) => r.week === activeWeekNum) ?? null : null;
 
   const laneColor = (lane: StudyLane) =>
-    lane === "revisit" ? "#e23636" : lane === "concept" ? "#d4af37" : lane === "dsa" ? "#20b476" : lane === "career" ? "#5b9dff" : "#f97316";
+    lane === "revisit" ? "#dc2626" : lane === "concept" ? "#c8a236" : lane === "dsa" ? "#1fa971" : lane === "career" ? "#8e939e" : "#c27848";
 
   const dayAllDone = currentPlan ? currentPlan.totalItems > 0 && currentPlan.completedItems === currentPlan.totalItems : false;
 
   return (
     <div className="mh-root">
-      {/* Compact Sticky Stark Top Bar */}
-      <header className="mh-top">
-        <div className="mh-brand">
-          <span className="mh-core-dot" aria-hidden="true" />
-          <div>
-            <div className="mh-brand-name">SWITCH GOAL</div>
-            <div className="mh-brand-sub mono">
-              {tab === "skills" && currentPlan
-                ? `W${String(currentPlan.week).padStart(2, "0")} · DAY ${String(currentPlan.day).padStart(2, "0")}`
-                : `${Math.round(metrics.overallProgress * 100)}% OVERALL · 16 WKS`}
-            </div>
+      {/* Main Mobile Screen Content (ONLY Skills & Plan, navbar sits globally at top) */}
+      <div className="mh-body">
+        {/* Flat Inline Section Bar: Label + XP + FX/Backup */}
+        <div className="mh-section-bar">
+          <div className="mh-section-meta">
+            <span className="mh-section-label mono">
+              {tab === "skills" ? "DAILY SKILLS PACK" : "16-WEEK PLAN"}
+            </span>
+            <span className="mh-xp mono">{totalXp.toLocaleString()} XP</span>
+          </div>
+          <div className="mh-top-actions">
+            <button
+              type="button"
+              className={`mh-icon-btn${fxPrefs.sound ? " on" : ""}`}
+              aria-label="Toggle sound"
+              onClick={() => toggleFx("sound")}
+            >
+              {fxPrefs.sound ? <Volume2 size={14} /> : <VolumeX size={14} />}
+            </button>
+            <button
+              type="button"
+              className={`mh-icon-btn${fxPrefs.animations ? " on" : ""}`}
+              aria-label="Toggle animations"
+              onClick={() => toggleFx("animations")}
+            >
+              {fxPrefs.animations ? <Zap size={14} /> : <ZapOff size={14} />}
+            </button>
+            <button
+              type="button"
+              className="mh-icon-btn"
+              aria-label="Backup JSON"
+              onClick={() => exportStateAsJson(state)}
+            >
+              <Download size={14} />
+            </button>
           </div>
         </div>
 
-        <div className="mh-top-actions">
-          <span className="mh-xp mono">{totalXp.toLocaleString()} XP</span>
-          <button
-            type="button"
-            className={`mh-icon-btn${fxPrefs.sound ? " on" : ""}`}
-            aria-label="Toggle sound"
-            onClick={() => toggleFx("sound")}
-          >
-            {fxPrefs.sound ? <Volume2 size={15} /> : <VolumeX size={15} />}
-          </button>
-          <button
-            type="button"
-            className={`mh-icon-btn${fxPrefs.animations ? " on" : ""}`}
-            aria-label="Toggle animations"
-            onClick={() => toggleFx("animations")}
-          >
-            {fxPrefs.animations ? <Zap size={15} /> : <ZapOff size={15} />}
-          </button>
-          <button
-            type="button"
-            className="mh-icon-btn"
-            aria-label="Backup JSON"
-            onClick={() => exportStateAsJson(state)}
-          >
-            <Download size={15} />
-          </button>
-        </div>
-      </header>
-
-      {/* Main Mobile Screen Content (ONLY Skills & Plan!) */}
-      <main className="mh-body">
         {tab === "skills" && currentPlan && (
-          <div key={`mh-skills-${currentPlan.day}`} className="view-stage">
+          <div key={`mh-skills-${currentPlan.day}`} className="mh-stack view-stage">
             {/* Compact Mission Progress Card */}
             <section className="mh-hero-card">
               <div className="mh-hero-row">
-                <div>
+                <div className="mh-hero-copy">
                   <div className="mh-kicker mono">
                     WEEK {String(currentPlan.week).padStart(2, "0")} · {currentPlan.phase.replace(/^\d+\.\s*/, "")}
                   </div>
-                  <h1 className="mh-day-title">
+                  <h2 className="mh-day-title">
                     DAY {String(currentPlan.day).padStart(2, "0")}
                     <span> / {plans.length}</span>
-                  </h1>
+                  </h2>
                   <div className="mh-theme">{currentPlan.weekTheme}</div>
                 </div>
-                <div className="mh-pct-ring">
+                <div className="mh-pct-ring" aria-label={`${currentPlan.completionPct}% complete`}>
                   <svg viewBox="0 0 64 64">
-                    <circle cx="32" cy="32" r="27" fill="none" stroke="#222838" strokeWidth="5" />
+                    <circle cx="32" cy="32" r="27" fill="none" stroke="#23262d" strokeWidth="4.5" />
                     <circle
                       cx="32"
                       cy="32"
                       r="27"
                       fill="none"
-                      stroke={currentPlan.completionPct >= 85 ? "#20b476" : currentPlan.mode === "recovery" ? "#e23636" : "#38bdf8"}
-                      strokeWidth="5"
-                      strokeLinecap="round"
+                      stroke={currentPlan.completionPct >= 85 ? "#1fa971" : currentPlan.mode === "recovery" ? "#dc2626" : "#c8a236"}
+                      strokeWidth="4.5"
+                      strokeLinecap="butt"
                       strokeDasharray={2 * Math.PI * 27}
                       strokeDashoffset={2 * Math.PI * 27 * (1 - currentPlan.completionPct / 100)}
                       transform="rotate(-90 32 32)"
@@ -434,7 +434,7 @@ export function MobileHud({
               </div>
 
               <button type="button" className="mh-util-btn mono" onClick={() => setDailyHours((h) => (h === 3 ? 4 : h === 4 ? 2 : 3))}>
-                {dailyHours}h/day
+                {dailyHours}h
               </button>
 
               <button type="button" className="mh-util-btn mono" onClick={() => setSyllabusOpen(true)}>
@@ -472,7 +472,9 @@ export function MobileHud({
                       aria-label={done ? "Mark not started" : "Mark completed"}
                       onClick={() => handleUpdatePackItem(item, { status: done ? "Not Started" : "Completed" })}
                     >
-                      {done && <Check size={16} strokeWidth={3} />}
+                      <span className={`mh-box${done ? " on" : ""}`}>
+                        {done && <Check size={12} strokeWidth={3} />}
+                      </span>
                     </button>
 
                     <button
@@ -533,17 +535,17 @@ export function MobileHud({
 
         {/* ================= MOBILE TAB 2: 16-WEEK PLAN ================= */}
         {tab === "plan" && (
-          <div className="view-stage">
+          <div className="mh-stack view-stage">
             <section className="mh-hero-card">
               <div className="mh-kicker mono">16-WEEK MISSION TIMELINE</div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                <h1 className="mh-day-title">{Math.round(metrics.overallProgress * 100)}% DONE</h1>
-                <span className="mono" style={{ fontSize: 12, color: "#9aa2b2" }}>
+              <div className="mh-plan-head">
+                <h2 className="mh-day-title">{Math.round(metrics.overallProgress * 100)}% DONE</h2>
+                <span className="mono mh-plan-days">
                   {metrics.daysToOffer}d to offer
                 </span>
               </div>
-              <div className="bar-track" style={{ marginTop: 10, height: 8 }}>
-                <div className="bar-fill" style={{ width: `${Math.round(metrics.overallProgress * 100)}%`, background: "#38bdf8" }} />
+              <div className="bar-track" style={{ marginTop: 10, height: 6 }}>
+                <div className="bar-fill" style={{ width: `${Math.round(metrics.overallProgress * 100)}%`, background: "#dc2626" }} />
               </div>
               <div className="mh-hero-meta mono" style={{ marginTop: 10 }}>
                 <span>{metrics.planTotalDone}/{metrics.planTotalItems} core</span>
@@ -605,27 +607,7 @@ export function MobileHud({
             </div>
           </div>
         )}
-      </main>
-
-      {/* Fixed Bottom Thumb Tab Bar (ONLY Skills & Plan!) */}
-      <nav className="mh-bottom-nav" aria-label="Mobile navigation">
-        <button
-          type="button"
-          className={`mh-nav-tab${tab === "skills" ? " active" : ""}`}
-          onClick={() => setTab("skills")}
-        >
-          <Layers size={19} />
-          <span>Skills</span>
-        </button>
-        <button
-          type="button"
-          className={`mh-nav-tab${tab === "plan" ? " active" : ""}`}
-          onClick={() => setTab("plan")}
-        >
-          <CalendarRange size={19} />
-          <span>Plan</span>
-        </button>
-      </nav>
+      </div>
 
       {/* ================= BOTTOM SHEET: TASK STUDY DRAWER ================= */}
       {activeCard && (

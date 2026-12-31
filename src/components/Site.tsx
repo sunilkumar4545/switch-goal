@@ -57,6 +57,8 @@ export function Site() {
   const [hydrated, setHydrated] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  const [mobileNav, setMobileNav] = useState<"home" | "skills" | "plan">("home");
+  const [mobileSection, setMobileSection] = useState<"skills" | "plan">("skills");
   const [selectedSkillKey, setSelectedSkillKey] = useState<string>("1_Java_Core");
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
@@ -117,7 +119,17 @@ export function Site() {
     }
   }, [state, hydrated]);
 
-  // Keep active pill scrolled into view on narrow screens
+  useEffect(() => {
+    if (!hydrated || !isMobile) return;
+    const onScroll = () => {
+      const ws = workspaceRef.current;
+      if (!ws) return;
+      const top = ws.getBoundingClientRect().top;
+      setMobileNav(top <= 120 ? mobileSection : "home");
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [hydrated, isMobile, mobileSection]);
   useEffect(() => {
     const r = navRowRef.current;
     const b = r?.querySelector<HTMLElement>("[aria-pressed=true]");
@@ -262,16 +274,97 @@ export function Site() {
   const vars = { "--bg": c.bg, "--ink": c.ink, "--paper": c.paper, "--tile": c.tile, "--pd-font": FONTS[font].css } as React.CSSProperties;
 
   if (hydrated && isMobile) {
+    const goMobile = (dest: "home" | "skills" | "plan") => {
+      setMobileNav(dest);
+      if (dest === "home") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        setMobileSection(dest);
+        workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+
     return (
-      <MobileHud
-        state={state}
-        onUpdateItem={updateSkillItem}
-        onUpdateLld={updateLld}
-        onUpdateProject={updateProject}
-        onUpdateStar={updateStar}
-        onUpdateWeek={updateWeek}
-        onUpdateScorecard={updateScorecard}
-      />
+      <div className={`page${hero.wipe ? " wipe-on" : ""}`} style={vars}>
+        {/* Mobile Fixed Navbar — matches desktop Switch Goal DNA: Home · Skills · Plan */}
+        <header className="mnav" aria-label="Mobile navigation">
+          <button
+            type="button"
+            className="mnav-mark"
+            onClick={() => goMobile("home")}
+          >
+            <span className="mnav-dot" aria-hidden="true" />
+            <span>{brand}</span>
+            {brandSub ? <b>{brandSub}</b> : null}
+          </button>
+
+          <nav className="mnav-tabs" aria-label="Sections">
+            {(["home", "skills", "plan"] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={mobileNav === id}
+                onClick={() => goMobile(id)}
+              >
+                {id === "home" ? "Home" : id === "skills" ? "Skills" : "Plan"}
+              </button>
+            ))}
+          </nav>
+        </header>
+
+        {/* Home Screen — exact swinging Pendulum hero kept on mobile */}
+        <main id="top" className="mnav-hero">
+          <PendulumHero
+            {...hero}
+            font={FONTS[font].css}
+            tracking={FONTS[font].track}
+            onHeadlineClick={() => goMobile("skills")}
+          >
+            <span className="tagline">{tagline}</span>
+            <a
+              className="site-link"
+              href="#workspace"
+              onClick={(e) => { e.preventDefault(); goMobile("skills"); }}
+            >
+              Open Skills &amp; Plan ↓
+            </a>
+          </PendulumHero>
+
+          <div className="hero-controls">
+            <button
+              type="button"
+              className="hero-ctrl-btn"
+              aria-label={paused ? "Resume pendulum" : "Pause pendulum"}
+              onClick={() => setPaused((v) => !v)}
+            >
+              {paused ? <Play size={14} /> : <Pause size={14} />}
+            </button>
+            <button
+              type="button"
+              className="hero-ctrl-btn"
+              aria-label="Jump to Skills"
+              onClick={() => goMobile("skills")}
+            >
+              <ArrowDownRight size={15} />
+            </button>
+          </div>
+        </main>
+
+        {/* Mobile Workspace — ONLY Skills & Plan */}
+        <div id="workspace" ref={workspaceRef} className="mh-anchor">
+          <MobileHud
+            state={state}
+            tab={mobileSection}
+            onTabChange={(next) => { setMobileSection(next); setMobileNav(next); }}
+            onUpdateItem={updateSkillItem}
+            onUpdateLld={updateLld}
+            onUpdateProject={updateProject}
+            onUpdateStar={updateStar}
+            onUpdateWeek={updateWeek}
+            onUpdateScorecard={updateScorecard}
+          />
+        </div>
+      </div>
     );
   }
 
