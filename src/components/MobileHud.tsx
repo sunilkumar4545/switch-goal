@@ -12,11 +12,7 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Volume2,
-  VolumeX,
   X,
-  Zap,
-  ZapOff,
 } from "lucide-react";
 import type {
   ItemStatus,
@@ -29,8 +25,6 @@ import type {
 } from "@/data/types";
 import { computeOverviewMetrics, formatShortDate } from "@/lib/calculations";
 import { buildAdaptiveDailyPlan, formatHrs, type StudyLane, type StudyPackItem } from "@/lib/dailyPlanner";
-import { ArcReactorOverlay, type CelebrationEvent } from "@/components/ArcReactorOverlay";
-import { getStarkQuote, loadFxPrefs, playCelebrationSfx, saveFxPrefs, type FxPrefs } from "@/lib/starkFx";
 import { exportStateAsJson } from "@/lib/store";
 
 interface Props {
@@ -90,11 +84,6 @@ export function MobileHud({
   const [timerPreset, setTimerPreset] = useState<number>(45);
   const [timerSecs, setTimerSecs] = useState<number>(45 * 60);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
-
-  // Stark FX prefs + celebration overlay
-  const [fxPrefs, setFxPrefs] = useState<FxPrefs>({ sound: true, animations: true });
-  const [celebration, setCelebration] = useState<CelebrationEvent | null>(null);
-  const celebSeqRef = useRef(0);
   const dayStripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,7 +93,6 @@ export function MobileHud({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (savedDay >= 1) setSelectedDay(savedDay);
       if (savedHrs >= 2 && savedHrs <= 4) setDailyHours(savedHrs);
-      setFxPrefs(loadFxPrefs());
     } catch {
       // ignore
     }
@@ -164,37 +152,6 @@ export function MobileHud({
     [activeCardUid, currentPlan]
   );
 
-  const totalXp = useMemo(() => {
-    let xp = 0;
-    for (const p of plans) {
-      for (const it of p.items) {
-        if (it.status === "Completed") xp += it.lane === "concept" || it.source === "lld" ? 150 : 100;
-      }
-      if (p.totalItems > 0 && p.completedItems === p.totalItems) xp += 350;
-    }
-    const ws = Array.from(new Set(plans.map((p) => p.week)));
-    for (const w of ws) {
-      const wd = plans.filter((p) => p.week === w);
-      if (wd.length > 0 && wd.every((d) => d.totalItems > 0 && d.completedItems === d.totalItems)) xp += 1000;
-    }
-    return xp;
-  }, [plans]);
-
-  const toggleFx = (key: keyof FxPrefs) => {
-    setFxPrefs((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
-      saveFxPrefs(next);
-      return next;
-    });
-  };
-
-  const fireCelebration = (tier: "task" | "day" | "week", title: string, subtitle: string, xp: number, label?: string) => {
-    if (fxPrefs.sound) playCelebrationSfx(tier);
-    if (!fxPrefs.animations) return;
-    celebSeqRef.current += 1;
-    setCelebration({ id: celebSeqRef.current, tier, title, subtitle, quote: getStarkQuote(tier), xp, label });
-  };
-
   const applyItemPatch = (item: StudyPackItem, patch: { status?: ItemStatus; confidence?: number | null; notes?: string }) => {
     if (item.source === "skill" && item.sheetKey) {
       onUpdateItem(item.sheetKey, item.itemId, patch);
@@ -219,20 +176,7 @@ export function MobileHud({
   };
 
   const handleUpdatePackItem = (item: StudyPackItem, patch: { status?: ItemStatus; confidence?: number | null; notes?: string }) => {
-    const completing = patch.status === "Completed" && item.status !== "Completed";
     applyItemPatch(item, patch);
-    if (completing && currentPlan) {
-      const rem = currentPlan.items.filter((i) => i.uid !== item.uid && i.status !== "Completed").length;
-      const otherWkIncomplete = weekDays.filter((d) => d.day !== currentPlan.day && d.completedItems < d.totalItems).length;
-      if (rem === 0 && otherWkIncomplete === 0) {
-        fireCelebration("week", `WEEK ${String(currentPlan.week).padStart(2, "0")} CLEARED`, currentPlan.weekTheme, 1000, "MARK 85 // WEEK COMPLETE");
-      } else if (rem === 0) {
-        fireCelebration("day", `Day ${currentPlan.day} Complete`, currentPlan.weekTheme, 350, "DAILY PROTOCOL COMPLETE");
-      } else {
-        const xp = item.lane === "concept" || item.source === "lld" ? 150 : 100;
-        fireCelebration("task", "MISSION ACCOMPLISHED", item.sheetLabel, xp);
-      }
-    }
   };
 
   const handleToggleDay = (dayPlan: typeof currentPlan) => {
@@ -241,14 +185,6 @@ export function MobileHud({
     const target: ItemStatus = allDone ? "Not Started" : "Completed";
     for (const it of dayPlan.items) {
       if (it.status !== target) applyItemPatch(it, { status: target });
-    }
-    if (!allDone) {
-      const otherWkIncomplete = plans.filter((d) => d.week === dayPlan.week && d.day !== dayPlan.day && d.completedItems < d.totalItems).length;
-      if (otherWkIncomplete === 0) {
-        fireCelebration("week", `WEEK ${String(dayPlan.week).padStart(2, "0")} CLEARED`, dayPlan.weekTheme, 1000, "MARK 85 // WEEK COMPLETE");
-      } else {
-        fireCelebration("day", `Day ${dayPlan.day} Complete`, dayPlan.weekTheme, 350, "DAILY PROTOCOL COMPLETE");
-      }
     }
   };
 
@@ -274,31 +210,14 @@ export function MobileHud({
     <div className="mh-root">
       {/* Main Mobile Screen Content (ONLY Skills & Plan, navbar sits globally at top) */}
       <div className="mh-body">
-        {/* Flat Inline Section Bar: Label + XP + FX/Backup */}
+        {/* Flat Inline Section Bar: Label + Backup */}
         <div className="mh-section-bar">
           <div className="mh-section-meta">
             <span className="mh-section-label mono">
               {tab === "skills" ? "DAILY SKILLS PACK" : "16-WEEK PLAN"}
             </span>
-            <span className="mh-xp mono">{totalXp.toLocaleString()} XP</span>
           </div>
           <div className="mh-top-actions">
-            <button
-              type="button"
-              className={`mh-icon-btn${fxPrefs.sound ? " on" : ""}`}
-              aria-label="Toggle sound"
-              onClick={() => toggleFx("sound")}
-            >
-              {fxPrefs.sound ? <Volume2 size={14} /> : <VolumeX size={14} />}
-            </button>
-            <button
-              type="button"
-              className={`mh-icon-btn${fxPrefs.animations ? " on" : ""}`}
-              aria-label="Toggle animations"
-              onClick={() => toggleFx("animations")}
-            >
-              {fxPrefs.animations ? <Zap size={14} /> : <ZapOff size={14} />}
-            </button>
             <button
               type="button"
               className="mh-icon-btn"
@@ -831,8 +750,6 @@ export function MobileHud({
           </div>
         </div>
       )}
-
-      <ArcReactorOverlay event={celebration} animationsEnabled={fxPrefs.animations} onClose={() => setCelebration(null)} />
     </div>
   );
 }
